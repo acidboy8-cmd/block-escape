@@ -49,6 +49,7 @@
   .btn.green { background: linear-gradient(180deg, #7fe86a, #3dbb2c); box-shadow: 0 5px 0 #237a16, inset 0 2px 0 rgba(255,255,255,.45); }
   .ov { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10; background: rgba(5,9,26,.6); backdrop-filter: blur(4px); }
   .ov.show { display: flex; }
+  #ovRank, #ovName { z-index: 30; }
   .card { width: min(88%, 380px); border-radius: 28px; padding: 24px 22px 22px; text-align: center;
     background: linear-gradient(180deg, #24336e, #172452); border: 1px solid rgba(255,255,255,.14);
     box-shadow: 0 10px 0 #0c1434, 0 24px 50px rgba(0,0,0,.5); animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
@@ -67,6 +68,23 @@
   .lv.done { background: linear-gradient(180deg, #ff8fd0, #e2479f); box-shadow: 0 4px 0 #a52a6f, inset 0 2px 0 rgba(255,255,255,.4); }
   .lv.locked { background: #2a3566; box-shadow: 0 4px 0 #1a2350; color: #56619a; cursor: default; }
   .lv small { position: absolute; left: 0; right: 0; bottom: 2px; font-size: 9px; color: #ffe27a; }
+  .rankbtn { font-size: 18px; padding: 10px 26px; margin-top: 14px; }
+  .rk-sub { margin: 0 0 10px !important; font-size: 14px !important; }
+  #rankList { list-style: none; margin: 0 0 16px; padding: 0; max-height: 46vh; overflow-y: auto; text-align: left; }
+  .rk { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border-radius: 14px; }
+  .rk:nth-child(odd) { background: rgba(255,255,255,.05); }
+  .rk.me { background: rgba(255,232,31,.16); outline: 1px solid rgba(255,232,31,.5); }
+  .rk .n { font: 700 18px Fredoka, sans-serif; color: #9aa6d8; text-align: center; }
+  .rk:nth-child(1) .n { color: #ffd84a; } .rk:nth-child(2) .n { color: #dfe6ff; } .rk:nth-child(3) .n { color: #ffb27a; }
+  .rk .nm { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk .sc { font: 600 14px Fredoka, sans-serif; color: #c4cdf2; white-space: nowrap; text-align: right; }
+  .rk .sc b { color: #fff; font-size: 16px; }
+  #rankMe { font-size: 15px; color: #ffe81f; min-height: 20px; margin-bottom: 8px; }
+  #winRank { font-size: 15px; color: #c4cdf2; margin: -6px 0 14px; min-height: 18px; }
+  #winRank form, #nameForm { display: flex; gap: 8px; justify-content: center; }
+  #winRank input, #nameInput { min-width: 0; flex: 1; max-width: 200px; font: 17px Jua, sans-serif; padding: 10px 14px; border-radius: 14px; border: 2px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: #fff; outline: none; }
+  #winRank input:focus, #nameInput:focus { border-color: #ffe81f; }
+  #winRank .btn, #nameForm .btn { min-width: 0; padding: 10px 16px; }
   .tipart { width: 96px; height: 96px; margin: 0 auto 6px; display: block; }
   #toast { position: absolute; left: 50%; top: 10%; transform: translate(-50%,-50%); pointer-events: none; z-index: 5; font: 700 40px Fredoka, Jua, sans-serif; color: #fff;
     -webkit-text-stroke: 2px #b13cff; text-shadow: 0 5px 0 #6b1fb3, 0 10px 24px rgba(0,0,0,.4); opacity: 0; white-space: nowrap; }
@@ -113,12 +131,14 @@
     <div class="sub">블록 탈출</div>
     <div class="tag">SLIDE × ESCAPE PUZZLE</div>
     <button class="btn yellow play" id="btnPlay">PLAY</button>
+    <button class="btn rankbtn" id="btnRankHome">랭킹 보기</button>
   </div>
 
   <div class="ov" id="ovWin"><div class="card">
     <h2>클리어!</h2>
     <div class="bigstars" id="winStars"></div>
     <p id="winText"></p>
+    <div id="winRank"></div>
     <div class="row"><button class="btn" id="btnRetry">다시</button><button class="btn green" id="btnNext">다음 ▶</button></div>
   </div></div>
 
@@ -131,7 +151,21 @@
   <div class="ov" id="ovMenu"><div class="card">
     <h2>스테이지</h2>
     <div id="levels"></div>
-    <div class="row"><button class="btn" id="btnCloseMenu">닫기</button></div>
+    <div class="row"><button class="btn" id="btnRankMenu">랭킹</button><button class="btn" id="btnCloseMenu">닫기</button></div>
+  </div></div>
+
+  <div class="ov" id="ovRank"><div class="card">
+    <h2>랭킹</h2>
+    <p class="rk-sub">깬 스테이지 → 별 → 적은 이동 순</p>
+    <div id="rankMe"></div>
+    <ol id="rankList"></ol>
+    <div class="row"><button class="btn" id="btnRankName">닉네임 변경</button><button class="btn green" id="btnCloseRank">닫기</button></div>
+  </div></div>
+
+  <div class="ov" id="ovName"><div class="card">
+    <h2>닉네임</h2>
+    <p>랭킹에 표시될 이름을 정해 주세요.</p>
+    <form id="nameForm"><input id="nameInput" maxlength="10" autocomplete="off" placeholder="최대 10글자"><button class="btn green" type="submit">등록</button></form>
   </div></div>
 
   <div class="ov" id="ovTip"><div class="card">
@@ -285,6 +319,69 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
 let progress = store.get('bx3.progress', {}), seenTips = store.get('bx3.tips', {});
+let bestMoves = store.get('bx3.best', {}), nick = store.get('bx.name', '');
+let devId = store.get('bx.dev', '');
+if (!devId) { devId = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store.set('bx.dev', devId); }
+
+// ---------- ranking (Supabase, same project as DokuPang) ----------
+const SUPA = { url: 'https://wabpkvsgzxuktwqitdfn.supabase.co', key: 'sb_publishable_PnvqHR7k0M7ZtoUTo3WIgA_0g_Qoc3X', table: 'block_escape_rank' };
+const supaHdr = () => SUPA.key.startsWith('eyJ') ? { apikey: SUPA.key, Authorization: 'Bearer ' + SUPA.key } : { apikey: SUPA.key };
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+function myStats() {
+  const keys = Object.keys(progress);
+  return { cleared: keys.length, stars: keys.reduce((a, k) => a + (progress[k] || 0), 0), moves: keys.reduce((a, k) => a + (bestMoves[k] || 0), 0) };
+}
+async function submitRank() {
+  if (!nick) return;
+  const row = { name: nick, device: devId, ...myStats() };
+  const r = await withTimeout(fetch(`${SUPA.url}/rest/v1/${SUPA.table}`, { method: 'POST', headers: { ...supaHdr(), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) }), 9000);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+}
+async function fetchRank() {
+  const r = await withTimeout(fetch(`${SUPA.url}/rest/v1/${SUPA.table}?select=name,device,cleared,stars,moves,created_at&order=cleared.desc,stars.desc,moves.asc,created_at.asc&limit=800`, { headers: supaHdr() }), 9000);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const rows = await r.json(), seen = new Set(), out = [];
+  for (const x of rows) { if (!x || seen.has(x.device)) continue; seen.add(x.device); out.push(x); } // best row per device (already sorted)
+  return out;
+}
+function rankLi(x, i) {
+  const li = document.createElement('li'); li.className = 'rk' + (x.device === devId ? ' me' : '');
+  const n = document.createElement('span'); n.className = 'n'; n.textContent = i + 1;
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = x.name;
+  const sc = document.createElement('span'); sc.className = 'sc';
+  sc.append(document.createElement('b')); sc.firstChild.textContent = x.cleared + '판';
+  sc.append(` · ★${x.stars} · ${x.moves}수`);
+  li.append(n, nm, sc); return li;
+}
+async function openRank() {
+  const list = document.getElementById('rankList'), me = document.getElementById('rankMe');
+  list.textContent = ''; me.textContent = '불러오는 중…';
+  document.getElementById('ovRank').classList.add('show');
+  try {
+    const rows = await fetchRank();
+    const idx = rows.findIndex(x => x.device === devId);
+    me.textContent = idx >= 0 ? `내 순위 ${idx + 1}위 / ${rows.length}명` : (nick ? '스테이지를 깨면 랭킹에 올라가요' : '스테이지를 깨고 닉네임을 등록하면 랭킹에 올라가요');
+    if (!rows.length) { const p = document.createElement('li'); p.className = 'rk'; p.textContent = '아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!'; list.append(p); }
+    rows.slice(0, 50).forEach((x, i) => list.append(rankLi(x, i)));
+    if (idx >= 50) list.append(rankLi(rows[idx], idx));
+  } catch (e) { me.textContent = '랭킹 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'; }
+}
+async function rankAfterWin() {
+  const box = document.getElementById('winRank'); box.textContent = '';
+  if (!nick) {
+    const f = document.createElement('form'), inp = document.createElement('input'), b = document.createElement('button');
+    inp.maxLength = 10; inp.placeholder = '닉네임 입력하고 랭킹 등록'; b.className = 'btn green'; b.type = 'submit'; b.textContent = '등록';
+    f.append(inp, b); box.append(f);
+    f.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 10); if (!v) { inp.focus(); return; } nick = v; store.set('bx.name', nick); rankAfterWin(); });
+    return;
+  }
+  box.textContent = '랭킹 기록 중…';
+  try {
+    await submitRank();
+    const rows = await fetchRank(), idx = rows.findIndex(x => x.device === devId);
+    box.textContent = idx >= 0 ? `${nick} · 현재 랭킹 ${idx + 1}위` : `${nick} · 랭킹 등록 완료`;
+  } catch (e) { box.textContent = '랭킹 서버 연결 실패 (기록은 이 기기에 저장됐어요)'; }
+}
 
 // ---------- audio ----------
 let actx = null;
@@ -760,6 +857,8 @@ function win() {
   won = true; SND.win(); buzz([30, 40, 60]);
   const s = starsFor(st.m, level.par);
   if (!progress[LI] || progress[LI] < s) { progress[LI] = s; store.set('bx3.progress', progress); }
+  if (!bestMoves[LI] || st.m < bestMoves[LI]) { bestMoves[LI] = st.m; store.set('bx3.best', bestMoves); }
+  rankAfterWin();
   for (let k = 0; k < 5; k++) setTimeout(() => burst(geo.W * (0.15 + Math.random() * 0.7), geo.H * (0.3 + Math.random() * 0.3), PNAMES[k], 40, geo.cs * 0.18), k * 130);
   document.getElementById('winStars').innerHTML = [0, 1, 2].map(k => `<span class="${k < s ? '' : 'off'}" style="animation-delay:${0.15 + k * 0.18}s">★</span>`).join('');
   document.getElementById('winText').innerHTML = `${st.m}번 이동 · 별3개 ${level.par}수` + (bestCombo >= 2 ? `<br>최고 콤보 <b>x${bestCombo}</b>` : '') + (s < 3 ? `<br><small>${level.par}수 안에 깨면 별 3개</small>` : '');
@@ -782,6 +881,16 @@ document.getElementById('levels').addEventListener('click', e => {
 const $ = id => document.getElementById(id);
 $('btnMenu').onclick = openMenu;
 $('btnCloseMenu').onclick = () => $('ovMenu').classList.remove('show');
+$('btnRankMenu').onclick = openRank;
+$('btnRankHome').onclick = openRank;
+$('btnCloseRank').onclick = () => $('ovRank').classList.remove('show');
+$('btnRankName').onclick = () => { $('nameInput').value = nick; $('ovName').classList.add('show'); setTimeout(() => $('nameInput').focus(), 50); };
+$('nameForm').addEventListener('submit', async e => {
+  e.preventDefault(); const v = $('nameInput').value.trim().slice(0, 10); if (!v) return;
+  nick = v; store.set('bx.name', nick); $('ovName').classList.remove('show');
+  if (myStats().cleared) { try { await submitRank(); } catch (_) {} }
+  openRank();
+});
 $('btnRestart').onclick = () => loadLevel(LI);
 $('btnRetry').onclick = () => { $('ovWin').classList.remove('show'); loadLevel(LI); };
 $('btnNext').onclick = () => { $('ovWin').classList.remove('show'); loadLevel(LI + 1); };
