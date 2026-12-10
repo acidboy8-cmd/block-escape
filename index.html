@@ -81,6 +81,10 @@
   .rk .sc b { color: #fff; font-size: 16px; }
   #rankMe { font-size: 15px; color: #ffe81f; min-height: 20px; margin-bottom: 8px; }
   #winRank { font-size: 15px; color: #c4cdf2; margin: -6px 0 14px; min-height: 18px; }
+  #failRank { margin: -6px 0 14px; }
+  #failRank form { display: flex; gap: 8px; justify-content: center; }
+  #failRank input { min-width: 0; flex: 1; max-width: 200px; font: 17px Jua, sans-serif; padding: 10px 14px; border-radius: 14px; border: 2px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: #fff; outline: none; }
+  #failRank .btn { min-width: 0; padding: 10px 16px; }
   #winRank form, #nameForm { display: flex; gap: 8px; justify-content: center; }
   #winRank input, #nameInput { min-width: 0; flex: 1; max-width: 200px; font: 17px Jua, sans-serif; padding: 10px 14px; border-radius: 14px; border: 2px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: #fff; outline: none; }
   #winRank input:focus, #nameInput:focus { border-color: #ffe81f; }
@@ -145,6 +149,7 @@
   <div class="ov" id="ovFail"><div class="card">
     <h2 id="failTitle">펑!</h2>
     <p id="failText"></p>
+    <div id="failRank"></div>
     <div class="row"><button class="btn" id="btnFailMenu">스테이지</button><button class="btn yellow" id="btnFailRetry">다시 도전</button></div>
   </div></div>
 
@@ -166,6 +171,7 @@
     <h2>닉네임</h2>
     <p>랭킹에 표시될 이름을 정해 주세요.</p>
     <form id="nameForm"><input id="nameInput" maxlength="10" autocomplete="off" placeholder="최대 10글자"><button class="btn green" type="submit">등록</button></form>
+    <button class="btn" id="btnNameSkip" style="margin-top:12px">나중에</button>
   </div></div>
 
   <div class="ov" id="ovTip"><div class="card">
@@ -366,11 +372,30 @@ async function openRank() {
     if (idx >= 50) list.append(rankLi(rows[idx], idx));
   } catch (e) { me.textContent = '랭킹 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'; }
 }
+function nameFormInto(box, after) {
+  const f = document.createElement('form'), inp = document.createElement('input'), b = document.createElement('button');
+  inp.maxLength = 10; inp.placeholder = '닉네임 (랭킹 등록)'; b.className = 'btn green'; b.type = 'submit'; b.textContent = '등록';
+  f.append(inp, b); box.append(f);
+  f.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 10); if (!v) { inp.focus(); return; } nick = v; store.set('bx.name', nick); after(); });
+}
+async function rankNow(box) {
+  box.textContent = '랭킹 기록 중…';
+  try {
+    await submitRank();
+    const rows = await fetchRank(), idx = rows.findIndex(x => x.device === devId);
+    box.textContent = idx >= 0 ? `${nick} · 현재 랭킹 ${idx + 1}위` : `${nick} · 랭킹 등록 완료`;
+  } catch (e) { box.textContent = '랭킹 서버 연결 실패 (기록은 이 기기에 저장됐어요)'; }
+}
+function rankAfterFail() {
+  const box = document.getElementById('failRank'); box.textContent = '';
+  if (!nick && myStats().cleared) nameFormInto(box, () => rankNow(box));
+}
 async function rankAfterWin() {
   const box = document.getElementById('winRank'); box.textContent = '';
+  if (!nick && LI !== LEVELS.length - 1) return; // no nickname prompt in the middle of a run
   if (!nick) {
     const f = document.createElement('form'), inp = document.createElement('input'), b = document.createElement('button');
-    inp.maxLength = 10; inp.placeholder = '닉네임 입력하고 랭킹 등록'; b.className = 'btn green'; b.type = 'submit'; b.textContent = '등록';
+    inp.maxLength = 10; inp.placeholder = '닉네임 (랭킹 등록)'; b.className = 'btn green'; b.type = 'submit'; b.textContent = '등록';
     f.append(inp, b); box.append(f);
     f.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 10); if (!v) { inp.focus(); return; } nick = v; store.set('bx.name', nick); rankAfterWin(); });
     return;
@@ -848,6 +873,7 @@ function outOfMoves() {
   showFail('이동 끝!', `${limitOf(level)}번 안에 모든 블록을 빼야 해요.<br>다시 도전해 보세요.`, 400);
 }
 function showFail(t, txt, delay) {
+  rankAfterFail();
   document.getElementById('failTitle').textContent = t;
   document.getElementById('failText').innerHTML = txt;
   const tok = loadTok; setTimeout(() => { if (tok === loadTok) document.getElementById('ovFail').classList.add('show'); }, delay);
@@ -884,10 +910,11 @@ $('btnCloseMenu').onclick = () => $('ovMenu').classList.remove('show');
 $('btnRankMenu').onclick = openRank;
 $('btnRankHome').onclick = openRank;
 $('btnCloseRank').onclick = () => $('ovRank').classList.remove('show');
-$('btnRankName').onclick = () => { $('nameInput').value = nick; $('ovName').classList.add('show'); setTimeout(() => $('nameInput').focus(), 50); };
+$('btnRankName').onclick = () => { nameMode = 'rank'; $('nameInput').value = nick; $('ovName').classList.add('show'); setTimeout(() => $('nameInput').focus(), 50); };
 $('nameForm').addEventListener('submit', async e => {
   e.preventDefault(); const v = $('nameInput').value.trim().slice(0, 10); if (!v) return;
   nick = v; store.set('bx.name', nick); $('ovName').classList.remove('show');
+  if (nameMode === 'start') { startGame(); return; }
   if (myStats().cleared) { try { await submitRank(); } catch (_) {} }
   openRank();
 });
@@ -897,7 +924,14 @@ $('btnNext').onclick = () => { $('ovWin').classList.remove('show'); loadLevel(LI
 $('btnFailMenu').onclick = () => { $('ovFail').classList.remove('show'); openMenu(); };
 $('btnFailRetry').onclick = () => { $('ovFail').classList.remove('show'); loadLevel(LI); };
 $('btnTipOk').onclick = () => { $('ovTip').classList.remove('show'); maybeTip(); };
-$('btnPlay').onclick = () => { started = true; $('home').classList.add('hide'); document.body.classList.remove('onhome'); SND.tick(); layout(); maybeTip(); };
+let nameMode = 'rank';
+function startGame() { started = true; $('home').classList.add('hide'); document.body.classList.remove('onhome'); layout(); maybeTip(); }
+$('btnPlay').onclick = () => {
+  SND.tick();
+  if (!nick && !store.get('bx.nameAsked', false)) { store.set('bx.nameAsked', true); nameMode = 'start'; $('nameInput').value = ''; $('ovName').classList.add('show'); setTimeout(() => $('nameInput').focus(), 50); return; }
+  startGame();
+};
+$('btnNameSkip').onclick = () => { $('ovName').classList.remove('show'); if (nameMode === 'start') startGame(); };
 
 // logo letters
 const LOGO_COL = ['#ff8fd0,#e2479f', '#ffb3c1,#ff4f7b', '#e2c4ff,#a66bff', '#b3d4ff,#4d8dff', '#ffb27a,#ff6a10', '#fffbc2,#ffe81f', '#c4ffb3,#22ad45', '#a8f0ff,#22b5d6'];
