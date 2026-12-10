@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>블록 탈출</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Jua&display=swap" rel="stylesheet">
+<style>
+  /* VOICE candy-arcade puzzle, glossy and bright on night navy
+     IDEA a jelly-candy box you shake blocks out of
+     PICTURE the board itself, jelly blocks lit from top-left
+     COLOUR navy night field, six candy colours, yellow for go
+     TYPE Fredoka for numbers/latin, Jua for Korean */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: #eef1ff;
+    font-family: "Jua", "Fredoka", -apple-system, "Apple SD Gothic Neo", sans-serif;
+    background: radial-gradient(90% 70% at 50% 40%, #1b2a5c 0%, #0e1838 55%, #060a1a 100%); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #app { position: relative; height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: max(12px, env(safe-area-inset-top)) 14px 2px; }
+  .ib { width: 48px; height: 48px; border-radius: 16px; border: none; cursor: pointer; font: 700 22px Fredoka, sans-serif; color: #fff;
+    background: linear-gradient(180deg, #3c4c8e, #26336b); box-shadow: 0 4px 0 #161f47, inset 0 2px 0 rgba(255,255,255,.25); }
+  .ib:active { transform: translateY(3px); box-shadow: 0 1px 0 #161f47; }
+  .lvtitle { font: 700 30px Fredoka, sans-serif; letter-spacing: .5px; background: linear-gradient(180deg, #fff 0%, #c9d4ff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #2b3a7a); }
+  .stats { display: flex; justify-content: center; gap: 10px; padding: 6px 14px 0; }
+  .pill { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 6px 15px; font-size: 16px; }
+  .pill b { font: 700 19px Fredoka, sans-serif; }
+  #starsNow { color: #ffc93c; letter-spacing: 2px; }
+  #starsNow .off { color: rgba(255,255,255,.18); }
+  #stage { position: relative; flex: 1; min-height: 0; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  footer { display: flex; justify-content: center; gap: 12px; padding: 4px 14px max(16px, env(safe-area-inset-bottom)); }
+  .meter { width: min(100%, 360px); }
+  .mlabel { text-align: center; font-size: 18px; margin-bottom: 6px; }
+  .mlabel b { font: 700 26px Fredoka, sans-serif; color: #ffe81f; }
+  .meter.warn .mlabel b { color: #ff5a6e; animation: blink .5s infinite alternate; }
+  @keyframes blink { to { opacity: .45; } }
+  .mbar { height: 14px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); overflow: hidden; }
+  .mbar i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, #4fdc6a, #ffe81f); transition: width .25s; }
+  .meter.warn .mbar i { background: linear-gradient(90deg, #ff3b55, #ff6a10); }
+  .btn { border: none; cursor: pointer; border-radius: 18px; padding: 13px 20px; font: 18px Jua, sans-serif; color: #fff; min-width: 100px;
+    background: linear-gradient(180deg, #4a5aa0, #2c3a78); box-shadow: 0 5px 0 #1a2455, inset 0 2px 0 rgba(255,255,255,.25); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1a2455; }
+  .btn.yellow { color: #5a3300; background: linear-gradient(180deg, #ffe066 0%, #ffc21a 55%, #f2a400 100%); box-shadow: 0 5px 0 #b87400, inset 0 3px 0 rgba(255,255,255,.6); }
+  .btn.yellow:active { box-shadow: 0 1px 0 #b87400; }
+  .btn.green { background: linear-gradient(180deg, #7fe86a, #3dbb2c); box-shadow: 0 5px 0 #237a16, inset 0 2px 0 rgba(255,255,255,.45); }
+  .ov { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10; background: rgba(5,9,26,.6); backdrop-filter: blur(4px); }
+  .ov.show { display: flex; }
+  .card { width: min(88%, 380px); border-radius: 28px; padding: 24px 22px 22px; text-align: center;
+    background: linear-gradient(180deg, #24336e, #172452); border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 10px 0 #0c1434, 0 24px 50px rgba(0,0,0,.5); animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { from { transform: scale(.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+  .card h2 { margin: 0 0 6px; font-size: 32px; font-weight: 400; }
+  .card p { margin: 6px 0 16px; font-size: 17px; line-height: 1.5; color: #c4cdf2; }
+  .card b { color: #ffd84a; font-weight: 400; }
+  .bigstars { font-size: 56px; letter-spacing: 6px; }
+  .bigstars span { display: inline-block; color: #ffc93c; text-shadow: 0 4px 0 #b77c00; animation: starIn .5s both cubic-bezier(.2,1.8,.4,1); }
+  .bigstars span.off { color: #3a4680; text-shadow: 0 4px 0 #222b58; }
+  @keyframes starIn { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1) rotate(0); } }
+  .row { display: flex; gap: 12px; justify-content: center; }
+  #levels { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin: 14px 0 16px; max-height: 56vh; overflow-y: auto; padding: 4px 4px 8px; }
+  .lv { aspect-ratio: 1; border: none; border-radius: 16px; font: 700 20px Fredoka, sans-serif; color: #fff; cursor: pointer; position: relative;
+    background: linear-gradient(180deg, #6aa2ff, #3a6ee6); box-shadow: 0 4px 0 #2448a8, inset 0 2px 0 rgba(255,255,255,.4); }
+  .lv.done { background: linear-gradient(180deg, #ff8fd0, #e2479f); box-shadow: 0 4px 0 #a52a6f, inset 0 2px 0 rgba(255,255,255,.4); }
+  .lv.locked { background: #2a3566; box-shadow: 0 4px 0 #1a2350; color: #56619a; cursor: default; }
+  .lv small { position: absolute; left: 0; right: 0; bottom: 2px; font-size: 9px; color: #ffe27a; }
+  .tipart { width: 96px; height: 96px; margin: 0 auto 6px; display: block; }
+  #toast { position: absolute; left: 50%; top: 10%; transform: translate(-50%,-50%); pointer-events: none; z-index: 5; font: 700 40px Fredoka, Jua, sans-serif; color: #fff;
+    -webkit-text-stroke: 2px #b13cff; text-shadow: 0 5px 0 #6b1fb3, 0 10px 24px rgba(0,0,0,.4); opacity: 0; white-space: nowrap; }
+  #toast.go { animation: toast 1.1s ease-out; }
+  @keyframes toast { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.4); } 20% { opacity: 1; transform: translate(-50%,-50%) scale(1.15); } 65% { opacity: 1; transform: translate(-50%,-60%) scale(1); } 100% { opacity: 0; transform: translate(-50%,-90%) scale(1); } }
+  /* title screen */
+  #home { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  #home.hide { display: none; }
+  body.onhome header, body.onhome .stats, body.onhome #stage, body.onhome footer { visibility: hidden; }
+  .logo { display: flex; flex-direction: column; align-items: center; line-height: .9; font: 700 clamp(64px, 21vw, 104px) Fredoka, sans-serif; }
+  .logo .w { display: flex; }
+  .logo .l { position: relative; display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 5px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(140,120,255,.35)); animation: bob 2.6s ease-in-out infinite; }
+  .logo .l::after { content: attr(data-c); position: absolute; left: 0; top: 0; color: transparent; -webkit-background-clip: text; background-clip: text;
+    background-image: linear-gradient(170deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.55) 22%, rgba(255,255,255,0) 40%); }
+  @keyframes bob { 50% { transform: translateY(-5px) rotate(-2deg); } }
+  .sub { font-size: 34px; margin-top: 10px; background: linear-gradient(90deg, #ff8fd0, #ffd84a, #7fe86a, #7ab8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { font: 600 12px Fredoka, sans-serif; letter-spacing: 3px; color: #7b86b8; margin-bottom: 30px; }
+  .play { font: 700 30px Fredoka, sans-serif; padding: 14px 56px; }
+</style>
+</head>
+<body class="onhome">
+<canvas id="bg"></canvas>
+<div id="app">
+  <header>
+    <button class="ib" id="btnMenu" aria-label="레벨 선택">☰</button>
+    <div class="lvtitle" id="title">Level 1</div>
+    <button class="ib" id="btnRestart" aria-label="다시 하기">↻</button>
+  </header>
+  <div class="stats">
+    <div class="pill">이동 <b id="moves">0</b> · 별3개 <span id="par">0</span>수</div>
+    <div class="pill" id="starsNow">★★★</div>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
+  <footer>
+    <div class="meter"><div class="mlabel">남은 이동 <b id="left">0</b></div><div class="mbar"><i id="mfill"></i></div></div>
+  </footer>
+
+  <div id="home">
+    <div class="logo">
+      <div class="w" id="logo1"></div>
+      <div class="w" id="logo2"></div>
+    </div>
+    <div class="sub">블록 탈출</div>
+    <div class="tag">SLIDE × ESCAPE PUZZLE</div>
+    <button class="btn yellow play" id="btnPlay">PLAY</button>
+  </div>
+
+  <div class="ov" id="ovWin"><div class="card">
+    <h2>클리어!</h2>
+    <div class="bigstars" id="winStars"></div>
+    <p id="winText"></p>
+    <div class="row"><button class="btn" id="btnRetry">다시</button><button class="btn green" id="btnNext">다음 ▶</button></div>
+  </div></div>
+
+  <div class="ov" id="ovFail"><div class="card">
+    <h2 id="failTitle">펑!</h2>
+    <p id="failText"></p>
+    <div class="row"><button class="btn" id="btnFailMenu">스테이지</button><button class="btn yellow" id="btnFailRetry">다시 도전</button></div>
+  </div></div>
+
+  <div class="ov" id="ovMenu"><div class="card">
+    <h2>스테이지</h2>
+    <div id="levels"></div>
+    <div class="row"><button class="btn" id="btnCloseMenu">닫기</button></div>
+  </div></div>
+
+  <div class="ov" id="ovTip"><div class="card">
+    <canvas class="tipart" id="tipArt" width="192" height="192"></canvas>
+    <h2 id="tipTitle"></h2>
+    <p id="tipText"></p>
+    <button class="btn green" id="btnTipOk">알겠어요!</button>
+  </div></div>
+</div>
+
+<script>
+// Puzzle rules shared by generator and game.
+// block: {x,y,w,h,colors[], axis?:'h'|'v', ice?:n, slip?:true, bomb?:n}
+// gate:  {side:'T'|'B'|'L'|'R', pos, len, color, alt?} (alt = color on odd move counts)
+const DIRS = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+const SIDE_OF = { U: 'T', D: 'B', L: 'L', R: 'R' };
+
+function gateColor(gt, m) { return gt.alt && (m % 2) ? gt.alt : gt.color; }
+function makeState(level) { return { b: level.blocks.map(bl => ({ x: bl.x, y: bl.y, layer: 0, gone: false })), esc: 0, m: 0 }; }
+
+function occGrid(level, st) {
+  const g = new Int16Array(level.w * level.h).fill(-1);
+  for (const [x, y] of level.walls) g[y * level.w + x] = 999;
+  st.b.forEach((s, i) => {
+    if (s.gone) return;
+    const bl = level.blocks[i];
+    for (let dy = 0; dy < bl.h; dy++) for (let dx = 0; dx < bl.w; dx++) g[(s.y + dy) * level.w + s.x + dx] = i;
+  });
+  return g;
+}
+function iceLeft(level, st, i) { return Math.max(0, (level.blocks[i].ice || 0) - st.esc); }
+function bombLeft(level, st, i) { const b = level.blocks[i].bomb; return b ? b - st.m : null; }
+
+function probe(level, st, i, dir, g) {
+  const bl = level.blocks[i], s = st.b[i];
+  const none = { max: 0, exit: null };
+  if (s.gone || iceLeft(level, st, i) > 0) return none;
+  if (bl.axis === 'h' && (dir === 'U' || dir === 'D')) return none;
+  if (bl.axis === 'v' && (dir === 'L' || dir === 'R')) return none;
+  g = g || occGrid(level, st);
+  const [vx, vy] = DIRS[dir];
+  let d = 0;
+  for (;;) {
+    const nx = s.x + vx * (d + 1), ny = s.y + vy * (d + 1);
+    if (nx < 0 || ny < 0 || nx + bl.w > level.w || ny + bl.h > level.h) break;
+    let ok = true;
+    for (let dy = 0; dy < bl.h && ok; dy++) for (let dx = 0; dx < bl.w; dx++) {
+      const c = g[(ny + dy) * level.w + nx + dx]; if (c !== -1 && c !== i) { ok = false; break; }
+    }
+    if (!ok) break;
+    d++;
+  }
+  const fx = s.x + vx * d, fy = s.y + vy * d, side = SIDE_OF[dir];
+  const touching = (side === 'T' && fy === 0) || (side === 'B' && fy + bl.h === level.h) || (side === 'L' && fx === 0) || (side === 'R' && fx + bl.w === level.w);
+  let exit = null;
+  if (touching && !bl.junk) {
+    const color = bl.colors[s.layer];
+    const a = (side === 'T' || side === 'B') ? fx : fy, len = (side === 'T' || side === 'B') ? bl.w : bl.h;
+    for (let gi = 0; gi < level.gates.length; gi++) {
+      const gt = level.gates[gi];
+      if (gt.side === side && gateColor(gt, st.m) === color && gt.pos <= a && a + len <= gt.pos + gt.len) { exit = gi; break; }
+    }
+  }
+  return { max: d, exit };
+}
+
+function applyMove(level, st, i, dir, dist, doExit) {
+  const ns = { b: st.b.map(o => ({ ...o })), esc: st.esc, m: st.m + 1 };
+  const [vx, vy] = DIRS[dir], s = ns.b[i];
+  s.x += vx * dist; s.y += vy * dist;
+  if (doExit) {
+    if (s.layer < level.blocks[i].colors.length - 1) s.layer++;
+    else { s.gone = true; ns.esc++; }
+  }
+  return ns;
+}
+function failed(level, st) { return level.blocks.some((bl, i) => bl.bomb && !st.b[i].gone && st.m >= bl.bomb); }
+function isWon(st, level) { return st.b.every((s, i) => s.gone || (level && level.blocks[i].junk)); }
+
+function nextMoves(level, st) {
+  const out = [], g = occGrid(level, st);
+  for (let i = 0; i < st.b.length; i++) {
+    if (st.b[i].gone) continue;
+    const slip = level.blocks[i].slip;
+    for (const dir of 'UDLR') {
+      const p = probe(level, st, i, dir, g);
+      if (p.exit !== null) out.push({ i, dir, d: p.max, ex: true });
+      else if (p.max > 0) { if (slip) out.push({ i, dir, d: p.max, ex: false }); else for (let d = 1; d <= p.max; d++) out.push({ i, dir, d, ex: false }); }
+      // a non-slip block may also stop short of an exit
+      if (p.exit !== null && !slip) for (let d = 1; d < p.max; d++) out.push({ i, dir, d, ex: false });
+    }
+  }
+  for (const mv of out) mv.ns = applyMove(level, st, mv.i, mv.dir, mv.d, mv.ex);
+  return out.filter(mv => isWon(mv.ns, level) || !failed(level, mv.ns));
+}
+
+function stateKey(level, st) {
+  let k = st.esc + (level.hasAlt ? ':' + (st.m % 2) : '') + '|';
+  for (const s of st.b) k += s.gone ? 'g,' : s.x + '.' + s.y + '.' + s.layer + ',';
+  return k;
+}
+function remaining(level, st) { let n = 0; st.b.forEach((s, i) => { if (!s.gone && !level.blocks[i].junk) n += level.blocks[i].colors.length - s.layer; }); return n; }
+
+// weighted A* with path. Returns {par, path} or null (limit) or {par:-1}
+function search(level, start, limit = 50000, wgt = 1.5) {
+  level.hasAlt = level.gates.some(g => g.alt);
+  const hasBomb = level.blocks.some(b => b.bomb);
+  const nodes = [{ st: start, g: 0, parent: -1, mv: null }];
+  const heap = [];
+  const push = (f, n) => { heap.push([f, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top[1]; };
+  const best = new Map([[stateKey(level, start), 0]]);
+  push(wgt * remaining(level, start), 0);
+  let expanded = 0;
+  while (heap.length) {
+    const ni = pop(), node = nodes[ni];
+    if (isWon(node.st, level)) {
+      const path = []; let k = ni; while (nodes[k].parent >= 0) { path.unshift(nodes[k].mv); k = nodes[k].parent; }
+      return { par: node.g, path };
+    }
+    if (++expanded > limit) return null;
+    for (const mv of nextMoves(level, node.st)) {
+      const k = stateKey(level, mv.ns), g = node.g + 1;
+      // with bombs, an earlier arrival dominates; without, the same rule holds
+      if (best.has(k) && best.get(k) <= g) continue;
+      best.set(k, g);
+      nodes.push({ st: mv.ns, g, parent: ni, mv: { i: mv.i, dir: mv.dir, d: mv.d, ex: mv.ex } });
+      push(g + wgt * remaining(level, mv.ns), nodes.length - 1);
+    }
+  }
+  return { par: -1 };
+}
+
+
+const LEVELS = [{"w":6,"h":6,"walls":[[1,2]],"gates":[{"side":"T","pos":5,"len":1,"color":"red"},{"side":"T","pos":0,"len":1,"color":"blue"},{"side":"R","pos":4,"len":2,"color":"yellow"}],"blocks":[{"x":3,"y":0,"w":1,"h":3,"colors":["red"]},{"x":0,"y":1,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":4,"w":1,"h":2,"colors":["yellow"]},{"x":0,"y":2,"w":1,"h":3,"colors":["blue"]},{"x":2,"y":0,"w":1,"h":3,"colors":["red"]},{"x":4,"y":0,"w":1,"h":3,"colors":["red"]},{"x":4,"y":3,"w":1,"h":1,"colors":["red"]},{"x":1,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":5,"y":3,"w":1,"h":2,"colors":["yellow"]},{"x":5,"y":1,"w":1,"h":1,"colors":["red"]},{"x":5,"y":0,"w":1,"h":1,"colors":["red"]},{"x":0,"y":0,"w":1,"h":1,"colors":["blue"]}],"par":18},{"w":6,"h":6,"walls":[[1,2],[2,2]],"gates":[{"side":"T","pos":3,"len":2,"color":"red"},{"side":"B","pos":2,"len":3,"color":"blue"},{"side":"L","pos":0,"len":3,"color":"yellow"},{"side":"R","pos":2,"len":3,"color":"green"}],"blocks":[{"x":4,"y":3,"w":2,"h":3,"colors":["red"]},{"x":1,"y":3,"w":3,"h":2,"colors":["green"]},{"x":0,"y":2,"w":1,"h":2,"colors":["yellow"]},{"x":4,"y":0,"w":2,"h":3,"colors":["red"]},{"x":3,"y":0,"w":1,"h":3,"colors":["blue"]},{"x":0,"y":4,"w":1,"h":2,"colors":["yellow"]},{"x":2,"y":1,"w":1,"h":1,"colors":["red"]},{"x":1,"y":5,"w":2,"h":1,"colors":["blue"]},{"x":0,"y":0,"w":3,"h":1,"colors":["yellow"]},{"x":3,"y":5,"w":1,"h":1,"colors":["blue"]}],"par":17},{"w":6,"h":6,"walls":[],"gates":[{"side":"T","pos":4,"len":1,"color":"red"},{"side":"L","pos":2,"len":2,"color":"blue"},{"side":"R","pos":1,"len":1,"color":"yellow"}],"blocks":[{"x":0,"y":1,"w":2,"h":1,"colors":["yellow"],"axis":"h"},{"x":2,"y":1,"w":2,"h":1,"colors":["yellow"],"axis":"h"},{"x":5,"y":4,"w":1,"h":1,"colors":["blue"]},{"x":3,"y":5,"w":3,"h":1,"colors":["blue"]},{"x":4,"y":3,"w":2,"h":1,"colors":["yellow"]},{"x":1,"y":3,"w":3,"h":1,"colors":["blue"],"axis":"h"},{"x":1,"y":5,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":0,"w":1,"h":2,"colors":["red"],"axis":"v"},{"x":5,"y":2,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":3,"w":1,"h":2,"colors":["blue"]},{"x":0,"y":0,"w":1,"h":1,"colors":["red"]},{"x":5,"y":1,"w":1,"h":1,"colors":["yellow"]}],"par":19},{"w":6,"h":6,"walls":[],"gates":[{"side":"R","pos":2,"len":3,"color":"red"},{"side":"L","pos":4,"len":1,"color":"blue"},{"side":"T","pos":2,"len":2,"color":"yellow"}],"blocks":[{"x":4,"y":0,"w":2,"h":1,"colors":["yellow"]},{"x":3,"y":5,"w":1,"h":1,"colors":["blue"]},{"x":1,"y":5,"w":2,"h":1,"colors":["blue"]},{"x":1,"y":0,"w":1,"h":2,"colors":["yellow"],"ice":1},{"x":3,"y":0,"w":1,"h":1,"colors":["yellow"],"ice":2},{"x":4,"y":4,"w":2,"h":2,"colors":["red"],"ice":1},{"x":1,"y":4,"w":3,"h":1,"colors":["red"]},{"x":0,"y":5,"w":1,"h":1,"colors":["blue"]},{"x":2,"y":2,"w":3,"h":1,"colors":["red"]},{"x":2,"y":0,"w":1,"h":2,"colors":["yellow"],"ice":1},{"x":2,"y":3,"w":3,"h":1,"colors":["red"]},{"x":0,"y":4,"w":1,"h":1,"colors":["blue"]},{"x":0,"y":1,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":5,"y":2,"w":1,"h":2,"colors":["gray"],"junk":true}],"par":19},{"w":6,"h":6,"walls":[],"gates":[{"side":"R","pos":4,"len":2,"color":"red"},{"side":"B","pos":1,"len":3,"color":"blue"},{"side":"L","pos":5,"len":1,"color":"yellow"}],"blocks":[{"x":0,"y":2,"w":1,"h":1,"colors":["red"]},{"x":1,"y":2,"w":2,"h":1,"colors":["blue"]},{"x":5,"y":2,"w":1,"h":1,"colors":["yellow"],"slip":true},{"x":2,"y":0,"w":3,"h":1,"colors":["red"]},{"x":3,"y":2,"w":2,"h":1,"colors":["yellow"],"slip":true},{"x":4,"y":3,"w":2,"h":2,"colors":["red"]},{"x":1,"y":4,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":4,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":5,"w":2,"h":1,"colors":["yellow"]},{"x":2,"y":4,"w":1,"h":2,"colors":["blue"]},{"x":4,"y":5,"w":1,"h":1,"colors":["red"]},{"x":3,"y":4,"w":1,"h":2,"colors":["blue"],"slip":true}],"par":19},{"w":6,"h":6,"walls":[],"gates":[{"side":"T","pos":0,"len":2,"color":"red","alt":"blue"},{"side":"T","pos":3,"len":2,"color":"blue"},{"side":"R","pos":3,"len":2,"color":"yellow"},{"side":"B","pos":0,"len":1,"color":"green","alt":"yellow"}],"blocks":[{"x":1,"y":3,"w":3,"h":1,"colors":["yellow"]},{"x":2,"y":4,"w":1,"h":2,"colors":["green"]},{"x":4,"y":5,"w":2,"h":1,"colors":["yellow"]},{"x":0,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":0,"y":1,"w":2,"h":1,"colors":["blue"]},{"x":1,"y":4,"w":1,"h":1,"colors":["green"]},{"x":4,"y":4,"w":1,"h":1,"colors":["yellow"]},{"x":1,"y":5,"w":1,"h":1,"colors":["green"]},{"x":4,"y":2,"w":2,"h":2,"colors":["blue"]},{"x":5,"y":4,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":5,"w":1,"h":1,"colors":["green"]},{"x":4,"y":0,"w":1,"h":2,"colors":["blue"]},{"x":3,"y":1,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":20},{"w":6,"h":6,"walls":[[4,2]],"gates":[{"side":"R","pos":2,"len":3,"color":"red"},{"side":"T","pos":0,"len":2,"color":"blue"},{"side":"L","pos":1,"len":1,"color":"yellow"},{"side":"T","pos":3,"len":2,"color":"green"}],"blocks":[{"x":4,"y":0,"w":2,"h":2,"colors":["green"]},{"x":0,"y":3,"w":1,"h":3,"colors":["blue"]},{"x":3,"y":0,"w":1,"h":2,"colors":["green"]},{"x":3,"y":2,"w":1,"h":1,"colors":["yellow"],"bomb":15},{"x":0,"y":0,"w":2,"h":1,"colors":["yellow"]},{"x":2,"y":1,"w":1,"h":1,"colors":["blue"]},{"x":3,"y":4,"w":2,"h":2,"colors":["red"]},{"x":0,"y":2,"w":3,"h":1,"colors":["yellow"]},{"x":5,"y":5,"w":1,"h":1,"colors":["red"]},{"x":0,"y":1,"w":2,"h":1,"colors":["yellow"]},{"x":5,"y":2,"w":1,"h":2,"colors":["red"]}],"par":18},{"w":6,"h":6,"walls":[],"gates":[{"side":"B","pos":1,"len":1,"color":"red"},{"side":"T","pos":1,"len":1,"color":"blue"},{"side":"T","pos":3,"len":3,"color":"yellow"},{"side":"R","pos":0,"len":3,"color":"blue"},{"side":"L","pos":1,"len":3,"color":"red"}],"blocks":[{"x":0,"y":5,"w":1,"h":1,"colors":["red"]},{"x":0,"y":0,"w":2,"h":2,"colors":["red"]},{"x":0,"y":2,"w":1,"h":1,"colors":["red"]},{"x":4,"y":0,"w":1,"h":2,"colors":["blue","yellow"]},{"x":2,"y":0,"w":2,"h":3,"colors":["yellow"]},{"x":0,"y":3,"w":1,"h":2,"colors":["red"]},{"x":4,"y":3,"w":1,"h":3,"colors":["red"]},{"x":5,"y":4,"w":1,"h":1,"colors":["blue"]},{"x":5,"y":1,"w":1,"h":3,"colors":["blue","yellow"]},{"x":5,"y":0,"w":1,"h":1,"colors":["blue","yellow"]},{"x":1,"y":4,"w":1,"h":2,"colors":["red"]}],"par":21},{"w":6,"h":7,"walls":[[4,4]],"gates":[{"side":"R","pos":6,"len":1,"color":"red"},{"side":"T","pos":0,"len":1,"color":"blue"},{"side":"T","pos":3,"len":2,"color":"yellow"},{"side":"B","pos":0,"len":1,"color":"green"}],"blocks":[{"x":4,"y":1,"w":1,"h":3,"colors":["yellow"],"axis":"v"},{"x":2,"y":3,"w":1,"h":3,"colors":["blue"]},{"x":0,"y":2,"w":1,"h":1,"colors":["red"]},{"x":0,"y":6,"w":2,"h":1,"colors":["red"],"axis":"h"},{"x":4,"y":5,"w":2,"h":1,"colors":["red"],"slip":true},{"x":3,"y":3,"w":1,"h":3,"colors":["yellow"],"axis":"v"},{"x":1,"y":5,"w":1,"h":1,"colors":["green"],"slip":true},{"x":2,"y":0,"w":1,"h":2,"colors":["blue"]},{"x":4,"y":0,"w":2,"h":1,"colors":["yellow"]},{"x":0,"y":4,"w":1,"h":1,"colors":["green"]},{"x":0,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":5,"y":6,"w":1,"h":1,"colors":["red"]},{"x":3,"y":0,"w":1,"h":1,"colors":["yellow"],"slip":true},{"x":0,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":5,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":23},{"w":6,"h":7,"walls":[],"gates":[{"side":"T","pos":3,"len":2,"color":"red","alt":"blue"},{"side":"B","pos":1,"len":2,"color":"blue"},{"side":"L","pos":2,"len":1,"color":"yellow"},{"side":"R","pos":1,"len":1,"color":"green","alt":"yellow"}],"blocks":[{"x":0,"y":3,"w":3,"h":1,"colors":["yellow"]},{"x":4,"y":4,"w":2,"h":1,"colors":["red"]},{"x":1,"y":0,"w":3,"h":1,"colors":["green"]},{"x":3,"y":5,"w":2,"h":2,"colors":["blue"]},{"x":5,"y":5,"w":1,"h":1,"colors":["green"],"ice":2},{"x":4,"y":3,"w":1,"h":1,"colors":["green"]},{"x":0,"y":4,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":2,"w":2,"h":1,"colors":["green"]},{"x":3,"y":2,"w":1,"h":3,"colors":["red"]},{"x":0,"y":2,"w":3,"h":1,"colors":["yellow"],"ice":1},{"x":1,"y":5,"w":2,"h":2,"colors":["blue"]},{"x":2,"y":1,"w":1,"h":1,"colors":["green"]},{"x":5,"y":1,"w":1,"h":1,"colors":["green"]}],"par":20},{"w":6,"h":7,"walls":[[3,1]],"gates":[{"side":"B","pos":0,"len":1,"color":"red"},{"side":"L","pos":4,"len":2,"color":"blue"},{"side":"R","pos":4,"len":3,"color":"yellow"},{"side":"T","pos":1,"len":2,"color":"green"}],"blocks":[{"x":1,"y":3,"w":3,"h":2,"colors":["blue"]},{"x":2,"y":0,"w":1,"h":2,"colors":["green"]},{"x":1,"y":5,"w":1,"h":2,"colors":["red"]},{"x":2,"y":6,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":2,"w":1,"h":2,"colors":["red"]},{"x":0,"y":0,"w":2,"h":2,"colors":["green"],"bomb":20},{"x":5,"y":2,"w":1,"h":2,"colors":["yellow"],"slip":true,"bomb":15},{"x":1,"y":2,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":0,"w":1,"h":1,"colors":["green"]},{"x":0,"y":5,"w":1,"h":2,"colors":["red"],"slip":true},{"x":5,"y":6,"w":1,"h":1,"colors":["yellow"]},{"x":3,"y":5,"w":3,"h":1,"colors":["yellow"]},{"x":4,"y":4,"w":2,"h":1,"colors":["yellow"]},{"x":5,"y":1,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":21},{"w":6,"h":7,"walls":[],"gates":[{"side":"T","pos":3,"len":3,"color":"red"},{"side":"B","pos":1,"len":3,"color":"blue","alt":"yellow"},{"side":"R","pos":1,"len":1,"color":"yellow"},{"side":"L","pos":6,"len":1,"color":"green"},{"side":"R","pos":4,"len":3,"color":"yellow"},{"side":"L","pos":3,"len":2,"color":"red"}],"blocks":[{"x":5,"y":4,"w":1,"h":1,"colors":["blue","yellow"]},{"x":3,"y":2,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":2,"w":2,"h":1,"colors":["yellow"]},{"x":3,"y":3,"w":3,"h":1,"colors":["yellow","red"]},{"x":0,"y":6,"w":2,"h":1,"colors":["blue","green"]},{"x":0,"y":3,"w":3,"h":2,"colors":["red"]},{"x":3,"y":1,"w":2,"h":1,"colors":["yellow"]},{"x":0,"y":0,"w":2,"h":1,"colors":["red"]},{"x":3,"y":5,"w":2,"h":1,"colors":["blue"]},{"x":2,"y":0,"w":1,"h":1,"colors":["red"]},{"x":4,"y":0,"w":2,"h":1,"colors":["red"]},{"x":4,"y":6,"w":2,"h":1,"colors":["yellow"]},{"x":5,"y":1,"w":1,"h":1,"colors":["yellow"]}],"par":23},{"w":7,"h":7,"walls":[[2,2],[5,2]],"gates":[{"side":"L","pos":2,"len":3,"color":"red"},{"side":"B","pos":0,"len":1,"color":"blue"},{"side":"T","pos":2,"len":3,"color":"yellow"},{"side":"B","pos":2,"len":1,"color":"green"},{"side":"R","pos":4,"len":1,"color":"purple"},{"side":"T","pos":6,"len":1,"color":"green"}],"blocks":[{"x":6,"y":2,"w":1,"h":1,"colors":["green"]},{"x":6,"y":6,"w":1,"h":1,"colors":["red"],"bomb":15},{"x":1,"y":3,"w":1,"h":3,"colors":["blue"]},{"x":4,"y":4,"w":1,"h":3,"colors":["green"],"ice":1},{"x":0,"y":2,"w":2,"h":1,"colors":["yellow"]},{"x":2,"y":3,"w":1,"h":2,"colors":["green"]},{"x":3,"y":3,"w":2,"h":1,"colors":["yellow"]},{"x":5,"y":3,"w":2,"h":1,"colors":["red"],"axis":"h"},{"x":0,"y":6,"w":1,"h":1,"colors":["blue"],"ice":3},{"x":0,"y":3,"w":1,"h":2,"colors":["red"]},{"x":5,"y":4,"w":2,"h":1,"colors":["purple"]},{"x":0,"y":0,"w":2,"h":1,"colors":["yellow"]},{"x":6,"y":0,"w":1,"h":2,"colors":["green"],"axis":"v","ice":1},{"x":2,"y":5,"w":1,"h":2,"colors":["green"]},{"x":2,"y":0,"w":1,"h":1,"colors":["yellow"]},{"x":4,"y":0,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":5,"y":5,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":5,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":26},{"w":7,"h":7,"walls":[],"gates":[{"side":"T","pos":1,"len":2,"color":"red"},{"side":"B","pos":0,"len":1,"color":"blue","alt":"green"},{"side":"L","pos":4,"len":3,"color":"yellow"},{"side":"B","pos":3,"len":2,"color":"green"},{"side":"L","pos":1,"len":2,"color":"purple"},{"side":"R","pos":6,"len":1,"color":"blue"},{"side":"R","pos":1,"len":2,"color":"red","alt":"blue"}],"blocks":[{"x":5,"y":3,"w":2,"h":1,"colors":["red","purple"]},{"x":1,"y":0,"w":1,"h":3,"colors":["yellow","blue"]},{"x":3,"y":3,"w":2,"h":1,"colors":["green","blue"]},{"x":4,"y":0,"w":2,"h":3,"colors":["red"]},{"x":2,"y":1,"w":1,"h":3,"colors":["red"]},{"x":4,"y":4,"w":1,"h":1,"colors":["blue"]},{"x":0,"y":5,"w":2,"h":1,"colors":["yellow","blue"],"slip":true},{"x":2,"y":4,"w":2,"h":2,"colors":["yellow"]},{"x":6,"y":4,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":1,"w":1,"h":1,"colors":["red"]},{"x":2,"y":0,"w":2,"h":1,"colors":["red"],"slip":true},{"x":4,"y":5,"w":2,"h":2,"colors":["green"]},{"x":6,"y":6,"w":1,"h":1,"colors":["blue"],"slip":true},{"x":3,"y":6,"w":1,"h":1,"colors":["green"]},{"x":0,"y":6,"w":1,"h":1,"colors":["yellow"]}],"par":28},{"w":7,"h":7,"walls":[[5,2],[1,2]],"gates":[{"side":"R","pos":6,"len":1,"color":"red"},{"side":"L","pos":1,"len":1,"color":"blue"},{"side":"T","pos":3,"len":3,"color":"yellow"},{"side":"R","pos":3,"len":2,"color":"green"},{"side":"B","pos":1,"len":2,"color":"purple","alt":"red"},{"side":"L","pos":5,"len":2,"color":"green"}],"blocks":[{"x":1,"y":0,"w":1,"h":1,"colors":["yellow"],"bomb":20},{"x":2,"y":1,"w":1,"h":3,"colors":["purple"],"axis":"v"},{"x":0,"y":5,"w":2,"h":1,"colors":["purple"]},{"x":5,"y":1,"w":2,"h":1,"colors":["blue"]},{"x":0,"y":6,"w":2,"h":1,"colors":["red"],"axis":"h"},{"x":3,"y":4,"w":3,"h":2,"colors":["green"]},{"x":3,"y":2,"w":1,"h":1,"colors":["blue"]},{"x":2,"y":0,"w":1,"h":1,"colors":["yellow"],"bomb":19},{"x":6,"y":5,"w":1,"h":2,"colors":["green"]},{"x":3,"y":3,"w":1,"h":1,"colors":["yellow"]},{"x":6,"y":4,"w":1,"h":1,"colors":["green"]},{"x":5,"y":0,"w":2,"h":1,"colors":["yellow"]},{"x":0,"y":1,"w":2,"h":1,"colors":["blue"]},{"x":2,"y":4,"w":1,"h":3,"colors":["purple"],"axis":"v"},{"x":3,"y":0,"w":2,"h":1,"colors":["yellow"]},{"x":6,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":4,"y":2,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":3,"y":1,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":25},{"w":7,"h":8,"walls":[[5,1],[1,4]],"gates":[{"side":"R","pos":3,"len":1,"color":"red"},{"side":"L","pos":2,"len":2,"color":"blue"},{"side":"B","pos":4,"len":1,"color":"yellow"},{"side":"B","pos":2,"len":1,"color":"green"},{"side":"T","pos":0,"len":3,"color":"purple"},{"side":"R","pos":5,"len":3,"color":"green"},{"side":"T","pos":4,"len":3,"color":"green"}],"blocks":[{"x":0,"y":5,"w":1,"h":3,"colors":["green"],"ice":3},{"x":0,"y":0,"w":3,"h":1,"colors":["blue","red"]},{"x":3,"y":6,"w":1,"h":2,"colors":["green","yellow"],"ice":1},{"x":2,"y":5,"w":1,"h":3,"colors":["green"]},{"x":6,"y":0,"w":1,"h":3,"colors":["green"]},{"x":4,"y":0,"w":2,"h":1,"colors":["green"]},{"x":0,"y":4,"w":1,"h":1,"colors":["blue"]},{"x":5,"y":7,"w":1,"h":1,"colors":["yellow","green"],"ice":1},{"x":5,"y":4,"w":2,"h":1,"colors":["red"]},{"x":5,"y":6,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":1,"w":2,"h":1,"colors":["blue"],"slip":true},{"x":3,"y":4,"w":2,"h":1,"colors":["green"]},{"x":4,"y":7,"w":1,"h":1,"colors":["yellow"],"ice":2},{"x":5,"y":5,"w":2,"h":1,"colors":["green"],"ice":1},{"x":0,"y":2,"w":2,"h":2,"colors":["blue"],"slip":true},{"x":4,"y":3,"w":3,"h":1,"colors":["red"],"slip":true}],"par":27},{"w":7,"h":8,"walls":[[2,5],[1,2]],"gates":[{"side":"B","pos":0,"len":2,"color":"red"},{"side":"L","pos":0,"len":1,"color":"blue"},{"side":"R","pos":3,"len":3,"color":"yellow","alt":"green"},{"side":"B","pos":3,"len":2,"color":"green"},{"side":"T","pos":1,"len":2,"color":"purple"},{"side":"L","pos":4,"len":3,"color":"red","alt":"yellow"}],"blocks":[{"x":0,"y":5,"w":2,"h":2,"colors":["red"]},{"x":4,"y":2,"w":2,"h":1,"colors":["blue"]},{"x":5,"y":5,"w":2,"h":3,"colors":["green"],"slip":true},{"x":3,"y":1,"w":3,"h":1,"colors":["yellow"],"bomb":19},{"x":3,"y":2,"w":1,"h":3,"colors":["green"]},{"x":2,"y":6,"w":1,"h":1,"colors":["red"]},{"x":3,"y":0,"w":3,"h":1,"colors":["blue"]},{"x":2,"y":7,"w":2,"h":1,"colors":["red"]},{"x":4,"y":5,"w":1,"h":3,"colors":["green"]},{"x":3,"y":5,"w":1,"h":2,"colors":["green"]},{"x":0,"y":4,"w":3,"h":1,"colors":["red"]},{"x":6,"y":1,"w":1,"h":1,"colors":["yellow"],"bomb":22},{"x":4,"y":4,"w":2,"h":1,"colors":["yellow"]},{"x":0,"y":7,"w":1,"h":1,"colors":["red"]},{"x":0,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":1,"y":0,"w":1,"h":2,"colors":["purple"],"slip":true},{"x":6,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":2,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":0,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":25},{"w":7,"h":8,"walls":[[3,3],[2,1],[3,4]],"gates":[{"side":"R","pos":6,"len":2,"color":"red"},{"side":"B","pos":0,"len":1,"color":"blue"},{"side":"B","pos":2,"len":1,"color":"yellow"},{"side":"L","pos":0,"len":1,"color":"green"},{"side":"L","pos":6,"len":1,"color":"purple"},{"side":"B","pos":5,"len":1,"color":"orange"},{"side":"T","pos":4,"len":2,"color":"blue"},{"side":"L","pos":2,"len":3,"color":"yellow"}],"blocks":[{"x":0,"y":4,"w":1,"h":1,"colors":["yellow","green"]},{"x":1,"y":4,"w":2,"h":1,"colors":["yellow"]},{"x":0,"y":2,"w":3,"h":2,"colors":["yellow"],"ice":3},{"x":4,"y":4,"w":1,"h":2,"colors":["blue"]},{"x":1,"y":5,"w":1,"h":2,"colors":["blue"]},{"x":6,"y":6,"w":1,"h":2,"colors":["red"]},{"x":0,"y":0,"w":3,"h":1,"colors":["green"]},{"x":5,"y":2,"w":1,"h":3,"colors":["orange"],"axis":"v"},{"x":4,"y":3,"w":1,"h":1,"colors":["blue"],"ice":1},{"x":4,"y":7,"w":1,"h":1,"colors":["orange","yellow"],"bomb":24},{"x":3,"y":5,"w":1,"h":3,"colors":["yellow"]},{"x":5,"y":0,"w":1,"h":2,"colors":["blue"],"axis":"v","ice":2},{"x":4,"y":0,"w":1,"h":3,"colors":["blue"],"ice":1},{"x":5,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":2,"y":6,"w":1,"h":2,"colors":["yellow"]},{"x":0,"y":6,"w":1,"h":2,"colors":["blue"]}],"par":23},{"w":7,"h":8,"walls":[[2,4],[4,4],[2,1]],"gates":[{"side":"L","pos":1,"len":2,"color":"red"},{"side":"B","pos":5,"len":2,"color":"blue","alt":"green"},{"side":"T","pos":0,"len":2,"color":"yellow","alt":"red"},{"side":"T","pos":4,"len":2,"color":"green"},{"side":"R","pos":0,"len":2,"color":"purple"},{"side":"R","pos":5,"len":3,"color":"orange"},{"side":"B","pos":0,"len":2,"color":"orange"},{"side":"L","pos":4,"len":2,"color":"green"}],"blocks":[{"x":3,"y":6,"w":1,"h":2,"colors":["blue"]},{"x":1,"y":4,"w":1,"h":3,"colors":["yellow"],"ice":1},{"x":0,"y":5,"w":1,"h":2,"colors":["red"],"slip":true},{"x":5,"y":6,"w":1,"h":1,"colors":["orange"]},{"x":3,"y":1,"w":2,"h":3,"colors":["green"],"bomb":24},{"x":0,"y":0,"w":2,"h":2,"colors":["red"],"ice":1},{"x":0,"y":2,"w":1,"h":1,"colors":["green"]},{"x":5,"y":7,"w":2,"h":1,"colors":["blue"]},{"x":1,"y":7,"w":2,"h":1,"colors":["orange"],"slip":true,"bomb":18},{"x":0,"y":3,"w":1,"h":1,"colors":["green"]},{"x":5,"y":3,"w":1,"h":1,"colors":["purple"]},{"x":1,"y":3,"w":2,"h":1,"colors":["red"]},{"x":2,"y":5,"w":3,"h":1,"colors":["orange"],"ice":1},{"x":5,"y":1,"w":2,"h":2,"colors":["purple"],"slip":true},{"x":0,"y":4,"w":1,"h":1,"colors":["green"],"ice":2},{"x":6,"y":5,"w":1,"h":2,"colors":["orange"]},{"x":6,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":4,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":5,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":4,"y":0,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":29},{"w":7,"h":8,"walls":[[3,2],[5,4],[1,1]],"gates":[{"side":"B","pos":3,"len":3,"color":"red"},{"side":"T","pos":2,"len":1,"color":"blue"},{"side":"T","pos":4,"len":3,"color":"yellow","alt":"orange"},{"side":"L","pos":0,"len":1,"color":"green","alt":"blue"},{"side":"L","pos":4,"len":2,"color":"purple"},{"side":"L","pos":7,"len":1,"color":"orange"},{"side":"B","pos":0,"len":2,"color":"purple"},{"side":"R","pos":0,"len":1,"color":"blue"}],"blocks":[{"x":4,"y":1,"w":1,"h":2,"colors":["yellow","blue"],"bomb":22},{"x":2,"y":6,"w":3,"h":2,"colors":["purple"],"ice":2},{"x":2,"y":4,"w":3,"h":2,"colors":["purple"]},{"x":5,"y":2,"w":2,"h":2,"colors":["yellow"],"ice":3},{"x":0,"y":6,"w":2,"h":1,"colors":["orange","purple"],"bomb":16},{"x":5,"y":5,"w":1,"h":2,"colors":["red"],"axis":"v"},{"x":2,"y":1,"w":1,"h":3,"colors":["blue"],"axis":"v"},{"x":2,"y":0,"w":3,"h":1,"colors":["green"],"axis":"h"},{"x":6,"y":1,"w":1,"h":1,"colors":["blue"],"slip":true},{"x":0,"y":4,"w":1,"h":2,"colors":["purple"]},{"x":5,"y":0,"w":1,"h":2,"colors":["yellow"],"ice":3},{"x":0,"y":7,"w":2,"h":1,"colors":["orange"],"axis":"h"},{"x":0,"y":0,"w":2,"h":1,"colors":["green"],"slip":true},{"x":6,"y":0,"w":1,"h":1,"colors":["yellow","blue"]},{"x":5,"y":7,"w":1,"h":1,"colors":["red"]}],"par":22},{"w":7,"h":8,"walls":[[2,2],[5,5]],"gates":[{"side":"R","pos":4,"len":3,"color":"red"},{"side":"B","pos":5,"len":1,"color":"blue"},{"side":"T","pos":5,"len":2,"color":"yellow"},{"side":"T","pos":3,"len":1,"color":"green"},{"side":"L","pos":0,"len":3,"color":"purple"},{"side":"B","pos":2,"len":2,"color":"blue"}],"blocks":[{"x":1,"y":0,"w":2,"h":1,"colors":["purple"]},{"x":5,"y":3,"w":2,"h":1,"colors":["yellow"],"slip":true},{"x":4,"y":1,"w":1,"h":3,"colors":["green"],"slip":true},{"x":5,"y":6,"w":1,"h":2,"colors":["blue"],"axis":"v"},{"x":3,"y":4,"w":3,"h":1,"colors":["red"],"axis":"h"},{"x":6,"y":4,"w":1,"h":1,"colors":["yellow"]},{"x":4,"y":6,"w":1,"h":1,"colors":["blue"]},{"x":2,"y":3,"w":2,"h":1,"colors":["purple"]},{"x":0,"y":1,"w":2,"h":2,"colors":["purple"]},{"x":6,"y":1,"w":1,"h":2,"colors":["yellow"],"axis":"v"},{"x":4,"y":0,"w":1,"h":1,"colors":["green"],"slip":true},{"x":2,"y":5,"w":1,"h":3,"colors":["blue"]},{"x":5,"y":0,"w":2,"h":1,"colors":["yellow"]},{"x":3,"y":0,"w":1,"h":3,"colors":["green"],"slip":true},{"x":3,"y":5,"w":1,"h":3,"colors":["blue"],"axis":"v"},{"x":6,"y":5,"w":1,"h":2,"colors":["red"]},{"x":0,"y":0,"w":1,"h":1,"colors":["purple"],"slip":true},{"x":0,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":6,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":24},{"w":7,"h":8,"walls":[[1,1],[4,3]],"gates":[{"side":"T","pos":0,"len":3,"color":"red","alt":"purple"},{"side":"R","pos":5,"len":3,"color":"blue"},{"side":"T","pos":6,"len":1,"color":"yellow","alt":"green"},{"side":"L","pos":5,"len":1,"color":"green"},{"side":"B","pos":1,"len":1,"color":"purple"},{"side":"B","pos":4,"len":1,"color":"blue","alt":"red"}],"blocks":[{"x":2,"y":2,"w":3,"h":1,"colors":["green"],"ice":2},{"x":0,"y":2,"w":2,"h":1,"colors":["green"]},{"x":3,"y":0,"w":1,"h":2,"colors":["yellow"],"ice":1},{"x":4,"y":6,"w":3,"h":2,"colors":["blue"],"ice":2},{"x":0,"y":6,"w":1,"h":1,"colors":["purple"]},{"x":0,"y":4,"w":3,"h":1,"colors":["blue"],"ice":1},{"x":0,"y":0,"w":2,"h":1,"colors":["red"]},{"x":5,"y":1,"w":1,"h":3,"colors":["yellow"],"ice":1},{"x":2,"y":0,"w":1,"h":1,"colors":["red"],"ice":1},{"x":2,"y":6,"w":1,"h":2,"colors":["purple"]},{"x":2,"y":5,"w":2,"h":1,"colors":["blue"]},{"x":0,"y":7,"w":1,"h":1,"colors":["purple"]},{"x":4,"y":5,"w":3,"h":1,"colors":["blue"]},{"x":1,"y":5,"w":1,"h":3,"colors":["purple"],"ice":2},{"x":0,"y":5,"w":1,"h":1,"colors":["green"],"ice":1},{"x":6,"y":0,"w":1,"h":3,"colors":["yellow"]}],"par":22},{"w":7,"h":8,"walls":[[4,4],[5,4]],"gates":[{"side":"B","pos":4,"len":3,"color":"red"},{"side":"R","pos":1,"len":3,"color":"blue"},{"side":"L","pos":2,"len":2,"color":"yellow"},{"side":"T","pos":3,"len":1,"color":"green"},{"side":"T","pos":5,"len":2,"color":"purple"}],"blocks":[{"x":5,"y":1,"w":2,"h":2,"colors":["blue"],"slip":true},{"x":4,"y":1,"w":1,"h":2,"colors":["green"]},{"x":4,"y":3,"w":2,"h":1,"colors":["yellow"]},{"x":0,"y":0,"w":1,"h":1,"colors":["green"],"bomb":22},{"x":1,"y":0,"w":2,"h":2,"colors":["yellow"]},{"x":3,"y":2,"w":1,"h":3,"colors":["green"]},{"x":1,"y":5,"w":2,"h":2,"colors":["red"]},{"x":5,"y":7,"w":2,"h":1,"colors":["red"]},{"x":0,"y":1,"w":1,"h":2,"colors":["yellow"],"bomb":16},{"x":3,"y":1,"w":1,"h":1,"colors":["green"]},{"x":4,"y":0,"w":2,"h":1,"colors":["purple"],"slip":true,"bomb":20},{"x":3,"y":0,"w":1,"h":1,"colors":["green"]},{"x":4,"y":5,"w":1,"h":2,"colors":["red"]},{"x":0,"y":3,"w":3,"h":1,"colors":["yellow"]},{"x":6,"y":3,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":7,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":6,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":23},{"w":7,"h":8,"walls":[[4,2],[2,6]],"gates":[{"side":"R","pos":5,"len":3,"color":"red"},{"side":"L","pos":5,"len":3,"color":"blue","alt":"orange"},{"side":"T","pos":0,"len":3,"color":"yellow"},{"side":"L","pos":0,"len":1,"color":"green"},{"side":"T","pos":5,"len":1,"color":"purple"},{"side":"L","pos":3,"len":1,"color":"orange","alt":"yellow"},{"side":"B","pos":0,"len":1,"color":"yellow"},{"side":"R","pos":1,"len":1,"color":"blue"},{"side":"B","pos":5,"len":2,"color":"yellow"}],"blocks":[{"x":0,"y":2,"w":2,"h":1,"colors":["blue","orange"]},{"x":4,"y":1,"w":2,"h":1,"colors":["blue"]},{"x":2,"y":0,"w":2,"h":1,"colors":["yellow","green"]},{"x":4,"y":4,"w":2,"h":2,"colors":["yellow","red"]},{"x":1,"y":4,"w":1,"h":1,"colors":["blue","yellow"]},{"x":4,"y":3,"w":3,"h":1,"colors":["orange"]},{"x":0,"y":6,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":0,"w":3,"h":1,"colors":["blue"]},{"x":5,"y":7,"w":1,"h":1,"colors":["blue","yellow"]},{"x":6,"y":1,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":7,"w":1,"h":1,"colors":["yellow","red"]},{"x":6,"y":5,"w":1,"h":2,"colors":["red"]},{"x":0,"y":3,"w":3,"h":1,"colors":["orange"]},{"x":2,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":7,"w":1,"h":1,"colors":["blue"]},{"x":0,"y":5,"w":3,"h":1,"colors":["blue"]}],"par":29},{"w":7,"h":8,"walls":[[3,6],[1,5],[5,5]],"gates":[{"side":"B","pos":2,"len":3,"color":"red"},{"side":"R","pos":4,"len":1,"color":"blue"},{"side":"L","pos":6,"len":2,"color":"yellow"},{"side":"L","pos":2,"len":2,"color":"green"},{"side":"T","pos":3,"len":1,"color":"purple"},{"side":"T","pos":1,"len":1,"color":"orange"},{"side":"R","pos":6,"len":1,"color":"green"},{"side":"T","pos":6,"len":1,"color":"purple"}],"blocks":[{"x":2,"y":7,"w":2,"h":1,"colors":["red"]},{"x":3,"y":2,"w":1,"h":2,"colors":["purple"],"axis":"v"},{"x":5,"y":7,"w":2,"h":1,"colors":["green"],"ice":3},{"x":0,"y":1,"w":1,"h":1,"colors":["green"],"bomb":19},{"x":1,"y":6,"w":1,"h":1,"colors":["yellow"]},{"x":4,"y":3,"w":3,"h":1,"colors":["blue"]},{"x":1,"y":2,"w":1,"h":3,"colors":["orange"],"axis":"v"},{"x":1,"y":0,"w":1,"h":2,"colors":["orange"]},{"x":4,"y":1,"w":1,"h":2,"colors":["purple"]},{"x":6,"y":0,"w":1,"h":2,"colors":["purple"]},{"x":2,"y":4,"w":2,"h":1,"colors":["blue"]},{"x":4,"y":5,"w":1,"h":3,"colors":["red"],"axis":"v","ice":2},{"x":2,"y":0,"w":1,"h":2,"colors":["purple"],"bomb":23},{"x":0,"y":3,"w":1,"h":1,"colors":["green"]},{"x":5,"y":6,"w":1,"h":1,"colors":["green"]},{"x":4,"y":4,"w":2,"h":1,"colors":["blue"],"axis":"h"},{"x":3,"y":0,"w":1,"h":2,"colors":["purple"],"ice":1},{"x":6,"y":4,"w":1,"h":1,"colors":["blue"]},{"x":0,"y":5,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":6,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":4,"y":0,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":25},{"w":7,"h":8,"walls":[[2,4],[1,6],[1,3]],"gates":[{"side":"L","pos":1,"len":3,"color":"red","alt":"green"},{"side":"R","pos":2,"len":1,"color":"blue"},{"side":"B","pos":2,"len":1,"color":"yellow"},{"side":"T","pos":2,"len":1,"color":"green"},{"side":"B","pos":4,"len":3,"color":"purple"},{"side":"B","pos":0,"len":1,"color":"orange"},{"side":"L","pos":7,"len":1,"color":"red","alt":"blue"},{"side":"R","pos":5,"len":3,"color":"orange"}],"blocks":[{"x":3,"y":3,"w":1,"h":3,"colors":["purple"]},{"x":5,"y":6,"w":1,"h":1,"colors":["red"]},{"x":4,"y":7,"w":3,"h":1,"colors":["red"]},{"x":4,"y":4,"w":2,"h":2,"colors":["purple"]},{"x":4,"y":3,"w":2,"h":1,"colors":["blue"]},{"x":1,"y":2,"w":3,"h":1,"colors":["red"]},{"x":1,"y":0,"w":1,"h":1,"colors":["green"]},{"x":4,"y":0,"w":3,"h":1,"colors":["blue"]},{"x":1,"y":7,"w":1,"h":1,"colors":["orange","red"]},{"x":6,"y":3,"w":1,"h":3,"colors":["orange","purple"]},{"x":0,"y":1,"w":2,"h":1,"colors":["red"]},{"x":2,"y":0,"w":1,"h":2,"colors":["green"]},{"x":5,"y":2,"w":2,"h":1,"colors":["blue"],"slip":true},{"x":2,"y":5,"w":1,"h":1,"colors":["yellow"]},{"x":2,"y":6,"w":1,"h":2,"colors":["yellow"],"slip":true},{"x":0,"y":3,"w":1,"h":1,"colors":["red"],"slip":true},{"x":0,"y":7,"w":1,"h":1,"colors":["red"],"slip":true}],"par":26},{"w":7,"h":8,"walls":[[2,3],[5,4],[2,6]],"gates":[{"side":"L","pos":1,"len":2,"color":"red","alt":"orange"},{"side":"R","pos":3,"len":3,"color":"blue"},{"side":"T","pos":0,"len":3,"color":"yellow","alt":"purple"},{"side":"R","pos":7,"len":1,"color":"green"},{"side":"B","pos":4,"len":2,"color":"purple"},{"side":"B","pos":2,"len":1,"color":"orange","alt":"yellow"},{"side":"L","pos":5,"len":2,"color":"purple"},{"side":"R","pos":1,"len":1,"color":"blue"}],"blocks":[{"x":4,"y":7,"w":1,"h":1,"colors":["green"]},{"x":0,"y":0,"w":1,"h":2,"colors":["yellow"],"axis":"v"},{"x":5,"y":0,"w":2,"h":2,"colors":["yellow"]},{"x":3,"y":5,"w":1,"h":1,"colors":["green"]},{"x":3,"y":7,"w":1,"h":1,"colors":["purple"],"bomb":20},{"x":2,"y":1,"w":1,"h":2,"colors":["yellow"],"axis":"v"},{"x":0,"y":7,"w":2,"h":1,"colors":["purple"]},{"x":2,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":4,"y":5,"w":2,"h":1,"colors":["green"]},{"x":1,"y":1,"w":1,"h":3,"colors":["yellow"]},{"x":0,"y":5,"w":2,"h":2,"colors":["purple"]},{"x":5,"y":6,"w":2,"h":1,"colors":["purple"]},{"x":3,"y":4,"w":2,"h":1,"colors":["blue"],"bomb":26},{"x":3,"y":0,"w":1,"h":1,"colors":["yellow"]},{"x":5,"y":7,"w":2,"h":1,"colors":["green"]},{"x":1,"y":0,"w":1,"h":1,"colors":["yellow"]},{"x":2,"y":0,"w":1,"h":1,"colors":["yellow"]},{"x":6,"y":3,"w":1,"h":1,"colors":["blue"]},{"x":0,"y":2,"w":1,"h":1,"colors":["red"]},{"x":3,"y":1,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":4,"y":1,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":1,"y":4,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":3,"y":2,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":33},{"w":7,"h":8,"walls":[[4,6],[1,5],[5,6],[4,5]],"gates":[{"side":"T","pos":5,"len":1,"color":"red"},{"side":"B","pos":4,"len":3,"color":"blue"},{"side":"R","pos":0,"len":2,"color":"yellow"},{"side":"T","pos":2,"len":2,"color":"green"},{"side":"L","pos":6,"len":2,"color":"purple"},{"side":"B","pos":0,"len":2,"color":"orange"},{"side":"L","pos":0,"len":1,"color":"purple"},{"side":"R","pos":7,"len":1,"color":"yellow"}],"blocks":[{"x":5,"y":4,"w":1,"h":2,"colors":["red"]},{"x":2,"y":7,"w":2,"h":1,"colors":["purple"],"ice":3},{"x":4,"y":7,"w":2,"h":1,"colors":["yellow","blue"]},{"x":0,"y":5,"w":1,"h":2,"colors":["orange","purple"],"ice":2},{"x":0,"y":2,"w":1,"h":1,"colors":["purple"],"slip":true},{"x":4,"y":3,"w":1,"h":1,"colors":["red"],"bomb":23},{"x":2,"y":2,"w":1,"h":3,"colors":["green"],"slip":true},{"x":2,"y":1,"w":1,"h":1,"colors":["purple"]},{"x":3,"y":6,"w":1,"h":1,"colors":["green","purple"],"ice":2},{"x":1,"y":2,"w":1,"h":1,"colors":["yellow"],"slip":true,"bomb":29},{"x":5,"y":1,"w":1,"h":2,"colors":["red"]},{"x":1,"y":6,"w":1,"h":1,"colors":["orange"]},{"x":6,"y":0,"w":1,"h":2,"colors":["yellow"]},{"x":0,"y":1,"w":1,"h":1,"colors":["purple"]},{"x":6,"y":5,"w":1,"h":2,"colors":["blue"]},{"x":4,"y":0,"w":1,"h":2,"colors":["green"]},{"x":5,"y":0,"w":1,"h":1,"colors":["red"]},{"x":6,"y":7,"w":1,"h":1,"colors":["blue"],"ice":1},{"x":0,"y":0,"w":1,"h":1,"colors":["purple"]}],"par":28},{"w":7,"h":8,"walls":[[5,3],[4,5],[3,1],[3,2]],"gates":[{"side":"T","pos":0,"len":1,"color":"red"},{"side":"R","pos":5,"len":2,"color":"blue"},{"side":"L","pos":3,"len":2,"color":"yellow"},{"side":"B","pos":0,"len":2,"color":"green","alt":"purple"},{"side":"T","pos":5,"len":1,"color":"purple"},{"side":"B","pos":5,"len":1,"color":"orange","alt":"blue"},{"side":"T","pos":3,"len":1,"color":"orange"},{"side":"R","pos":0,"len":3,"color":"purple"}],"blocks":[{"x":0,"y":1,"w":2,"h":3,"colors":["green"],"axis":"v"},{"x":0,"y":4,"w":2,"h":1,"colors":["green"]},{"x":2,"y":0,"w":1,"h":3,"colors":["red"],"slip":true},{"x":5,"y":7,"w":1,"h":1,"colors":["orange"],"ice":1},{"x":2,"y":6,"w":2,"h":1,"colors":["green"],"ice":2},{"x":1,"y":0,"w":1,"h":1,"colors":["red"]},{"x":4,"y":2,"w":3,"h":1,"colors":["purple"]},{"x":6,"y":0,"w":1,"h":2,"colors":["purple"]},{"x":5,"y":1,"w":1,"h":1,"colors":["purple"],"ice":1},{"x":3,"y":0,"w":1,"h":1,"colors":["orange"],"slip":true},{"x":6,"y":3,"w":1,"h":2,"colors":["blue"],"bomb":23},{"x":0,"y":0,"w":1,"h":1,"colors":["red"],"slip":true},{"x":6,"y":5,"w":1,"h":2,"colors":["blue"]},{"x":3,"y":7,"w":1,"h":1,"colors":["green"],"bomb":26},{"x":3,"y":4,"w":2,"h":1,"colors":["yellow"],"axis":"h"},{"x":5,"y":4,"w":1,"h":2,"colors":["orange"],"axis":"v","bomb":17},{"x":5,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":6,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":0,"y":5,"w":1,"h":3,"colors":["green"],"axis":"v"},{"x":4,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":1,"y":5,"w":1,"h":2,"colors":["gray"],"junk":true}],"par":31},{"w":7,"h":8,"walls":[[3,1],[5,1],[3,3]],"gates":[{"side":"R","pos":1,"len":3,"color":"red","alt":"yellow"},{"side":"B","pos":5,"len":2,"color":"blue"},{"side":"L","pos":3,"len":1,"color":"yellow"},{"side":"B","pos":1,"len":2,"color":"green"},{"side":"T","pos":0,"len":2,"color":"purple","alt":"blue"},{"side":"R","pos":5,"len":1,"color":"orange","alt":"red"},{"side":"L","pos":6,"len":1,"color":"blue"},{"side":"T","pos":3,"len":3,"color":"green"},{"side":"L","pos":0,"len":1,"color":"green"}],"blocks":[{"x":6,"y":1,"w":1,"h":1,"colors":["purple","green"],"bomb":27},{"x":6,"y":4,"w":1,"h":3,"colors":["red","blue"],"ice":1},{"x":3,"y":6,"w":2,"h":1,"colors":["blue"],"axis":"h"},{"x":1,"y":4,"w":1,"h":1,"colors":["green","blue"],"bomb":18},{"x":0,"y":5,"w":2,"h":1,"colors":["yellow"],"ice":1},{"x":1,"y":0,"w":1,"h":3,"colors":["purple"]},{"x":2,"y":4,"w":1,"h":2,"colors":["green"]},{"x":3,"y":2,"w":1,"h":1,"colors":["purple"]},{"x":2,"y":1,"w":1,"h":1,"colors":["purple","green"],"slip":true},{"x":4,"y":2,"w":1,"h":2,"colors":["red"],"ice":2},{"x":4,"y":1,"w":1,"h":1,"colors":["green"],"ice":2},{"x":0,"y":6,"w":2,"h":1,"colors":["blue"],"slip":true},{"x":5,"y":0,"w":1,"h":1,"colors":["green"]},{"x":0,"y":3,"w":3,"h":1,"colors":["yellow"]},{"x":6,"y":7,"w":1,"h":1,"colors":["blue"],"slip":true},{"x":5,"y":2,"w":1,"h":2,"colors":["red"]},{"x":6,"y":2,"w":1,"h":1,"colors":["red"],"ice":1},{"x":2,"y":6,"w":1,"h":2,"colors":["green"],"ice":2},{"x":1,"y":7,"w":1,"h":1,"colors":["green"],"ice":1},{"x":3,"y":0,"w":2,"h":1,"colors":["green"],"bomb":12},{"x":3,"y":7,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":6,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":3,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":0,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":34},{"w":7,"h":8,"walls":[[5,1],[1,1]],"gates":[{"side":"R","pos":6,"len":2,"color":"red"},{"side":"L","pos":5,"len":2,"color":"blue"},{"side":"T","pos":3,"len":3,"color":"yellow","alt":"green"},{"side":"B","pos":0,"len":3,"color":"green"},{"side":"R","pos":0,"len":3,"color":"purple","alt":"blue"},{"side":"L","pos":0,"len":1,"color":"green"}],"blocks":[{"x":3,"y":6,"w":1,"h":1,"colors":["red"]},{"x":3,"y":4,"w":1,"h":2,"colors":["yellow"]},{"x":4,"y":0,"w":2,"h":1,"colors":["purple"]},{"x":1,"y":3,"w":1,"h":1,"colors":["green"],"slip":true},{"x":2,"y":2,"w":1,"h":3,"colors":["yellow"]},{"x":1,"y":5,"w":2,"h":3,"colors":["green"]},{"x":0,"y":0,"w":2,"h":1,"colors":["green"]},{"x":5,"y":2,"w":1,"h":1,"colors":["purple"]},{"x":4,"y":4,"w":3,"h":1,"colors":["red"],"slip":true},{"x":2,"y":0,"w":2,"h":2,"colors":["yellow"]},{"x":4,"y":1,"w":1,"h":3,"colors":["yellow"],"slip":true},{"x":6,"y":3,"w":1,"h":1,"colors":["purple"]},{"x":0,"y":7,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":5,"y":7,"w":1,"h":1,"colors":["purple"]},{"x":6,"y":1,"w":1,"h":2,"colors":["purple"],"slip":true},{"x":6,"y":6,"w":1,"h":2,"colors":["red"]},{"x":0,"y":3,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":0,"y":2,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":5,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":1,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":30},{"w":7,"h":8,"walls":[[2,6],[3,3]],"gates":[{"side":"B","pos":3,"len":1,"color":"red"},{"side":"L","pos":0,"len":2,"color":"blue"},{"side":"T","pos":2,"len":2,"color":"yellow"},{"side":"R","pos":2,"len":2,"color":"green"},{"side":"R","pos":6,"len":2,"color":"purple"},{"side":"L","pos":6,"len":2,"color":"green"}],"blocks":[{"x":5,"y":0,"w":2,"h":2,"colors":["green"]},{"x":2,"y":7,"w":1,"h":1,"colors":["red"],"bomb":18},{"x":0,"y":4,"w":3,"h":1,"colors":["green"],"ice":3},{"x":4,"y":5,"w":3,"h":2,"colors":["purple"]},{"x":2,"y":2,"w":2,"h":1,"colors":["yellow"]},{"x":4,"y":2,"w":1,"h":2,"colors":["green"]},{"x":1,"y":7,"w":1,"h":1,"colors":["green"]},{"x":0,"y":2,"w":1,"h":2,"colors":["blue"]},{"x":0,"y":5,"w":2,"h":1,"colors":["green"],"bomb":21},{"x":5,"y":2,"w":2,"h":1,"colors":["green"]},{"x":0,"y":7,"w":1,"h":1,"colors":["green"],"ice":1},{"x":3,"y":4,"w":1,"h":3,"colors":["red"],"ice":1},{"x":1,"y":0,"w":3,"h":1,"colors":["blue"],"ice":3},{"x":0,"y":6,"w":2,"h":1,"colors":["green"]},{"x":0,"y":1,"w":1,"h":1,"colors":["blue"],"ice":1},{"x":3,"y":7,"w":1,"h":1,"colors":["red"]},{"x":0,"y":0,"w":1,"h":1,"colors":["blue"]}],"par":23},{"w":7,"h":8,"walls":[[1,3],[2,2]],"gates":[{"side":"T","pos":0,"len":3,"color":"red"},{"side":"R","pos":0,"len":3,"color":"blue"},{"side":"L","pos":7,"len":1,"color":"yellow"},{"side":"R","pos":5,"len":3,"color":"green"},{"side":"L","pos":3,"len":3,"color":"purple"},{"side":"B","pos":5,"len":2,"color":"orange"},{"side":"B","pos":0,"len":1,"color":"yellow"},{"side":"L","pos":1,"len":1,"color":"orange"}],"blocks":[{"x":5,"y":7,"w":1,"h":1,"colors":["orange","yellow"]},{"x":4,"y":5,"w":1,"h":3,"colors":["yellow"]},{"x":6,"y":2,"w":1,"h":2,"colors":["blue"]},{"x":3,"y":0,"w":3,"h":1,"colors":["blue"]},{"x":4,"y":1,"w":1,"h":1,"colors":["green"]},{"x":2,"y":6,"w":1,"h":1,"colors":["yellow"]},{"x":6,"y":7,"w":1,"h":1,"colors":["green","orange"]},{"x":1,"y":0,"w":2,"h":1,"colors":["red"],"slip":true},{"x":0,"y":0,"w":1,"h":1,"colors":["red","orange"]},{"x":0,"y":4,"w":3,"h":2,"colors":["purple"]},{"x":6,"y":5,"w":1,"h":2,"colors":["green"]},{"x":1,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":6,"y":0,"w":1,"h":2,"colors":["blue"]},{"x":0,"y":6,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":2,"w":2,"h":1,"colors":["orange"]},{"x":0,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":1,"w":3,"h":1,"colors":["orange"],"slip":true},{"x":3,"y":4,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":6,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":4,"y":3,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":3,"y":5,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":29},{"w":7,"h":8,"walls":[[1,1],[1,4]],"gates":[{"side":"T","pos":3,"len":1,"color":"red"},{"side":"R","pos":5,"len":3,"color":"blue"},{"side":"B","pos":2,"len":3,"color":"yellow","alt":"purple"},{"side":"L","pos":4,"len":3,"color":"green","alt":"purple"},{"side":"T","pos":1,"len":1,"color":"purple"},{"side":"R","pos":1,"len":3,"color":"green"}],"blocks":[{"x":2,"y":2,"w":1,"h":1,"colors":["purple"]},{"x":0,"y":2,"w":1,"h":1,"colors":["green"]},{"x":3,"y":5,"w":3,"h":2,"colors":["blue"],"axis":"h","ice":1},{"x":1,"y":6,"w":2,"h":2,"colors":["yellow"]},{"x":5,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":2,"y":4,"w":3,"h":1,"colors":["green"]},{"x":4,"y":0,"w":1,"h":2,"colors":["red"]},{"x":5,"y":3,"w":2,"h":1,"colors":["green"],"axis":"h"},{"x":2,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":6,"y":6,"w":1,"h":2,"colors":["blue"]},{"x":5,"y":1,"w":2,"h":2,"colors":["green"],"ice":2},{"x":6,"y":4,"w":1,"h":1,"colors":["blue"],"ice":2},{"x":0,"y":6,"w":1,"h":2,"colors":["green"]},{"x":3,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":3,"y":0,"w":1,"h":2,"colors":["red"]},{"x":1,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":0,"y":3,"w":1,"h":2,"colors":["green"]},{"x":0,"y":5,"w":2,"h":1,"colors":["green"],"axis":"h"}],"par":25},{"w":7,"h":8,"walls":[[5,4],[1,3],[1,1]],"gates":[{"side":"T","pos":5,"len":2,"color":"red"},{"side":"B","pos":0,"len":3,"color":"blue"},{"side":"L","pos":0,"len":1,"color":"yellow"},{"side":"L","pos":2,"len":1,"color":"green"},{"side":"R","pos":0,"len":2,"color":"purple"},{"side":"R","pos":4,"len":3,"color":"orange","alt":"red"},{"side":"T","pos":0,"len":3,"color":"purple"},{"side":"L","pos":5,"len":3,"color":"yellow"}],"blocks":[{"x":6,"y":5,"w":1,"h":1,"colors":["green"]},{"x":3,"y":5,"w":2,"h":2,"colors":["orange"],"slip":true},{"x":2,"y":0,"w":3,"h":1,"colors":["yellow"]},{"x":0,"y":4,"w":2,"h":1,"colors":["yellow"],"bomb":19},{"x":2,"y":6,"w":1,"h":2,"colors":["yellow"]},{"x":4,"y":7,"w":1,"h":1,"colors":["purple"]},{"x":1,"y":5,"w":1,"h":2,"colors":["yellow"]},{"x":3,"y":4,"w":2,"h":1,"colors":["green"]},{"x":6,"y":6,"w":1,"h":2,"colors":["orange"]},{"x":4,"y":3,"w":3,"h":1,"colors":["green"],"slip":true},{"x":3,"y":1,"w":2,"h":1,"colors":["purple"]},{"x":0,"y":0,"w":2,"h":1,"colors":["yellow"]},{"x":0,"y":1,"w":1,"h":1,"colors":["green"],"bomb":24},{"x":0,"y":7,"w":1,"h":1,"colors":["blue"]},{"x":3,"y":2,"w":3,"h":1,"colors":["green"]},{"x":0,"y":2,"w":3,"h":1,"colors":["green"]},{"x":5,"y":0,"w":2,"h":2,"colors":["red"],"slip":true},{"x":2,"y":4,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":0,"y":6,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":30},{"w":7,"h":8,"walls":[[2,1],[1,1]],"gates":[{"side":"L","pos":3,"len":3,"color":"red"},{"side":"T","pos":5,"len":1,"color":"blue"},{"side":"R","pos":0,"len":2,"color":"yellow"},{"side":"B","pos":1,"len":2,"color":"green"},{"side":"B","pos":5,"len":2,"color":"purple"},{"side":"R","pos":5,"len":3,"color":"orange"},{"side":"T","pos":0,"len":1,"color":"purple"},{"side":"L","pos":7,"len":1,"color":"blue"}],"blocks":[{"x":2,"y":5,"w":2,"h":1,"colors":["orange"],"axis":"h"},{"x":4,"y":2,"w":3,"h":1,"colors":["yellow"],"bomb":24},{"x":2,"y":7,"w":2,"h":1,"colors":["blue"],"axis":"h"},{"x":0,"y":2,"w":1,"h":3,"colors":["purple"],"axis":"v"},{"x":5,"y":5,"w":1,"h":2,"colors":["orange","purple"]},{"x":0,"y":0,"w":1,"h":2,"colors":["purple"]},{"x":1,"y":3,"w":1,"h":3,"colors":["green"]},{"x":6,"y":3,"w":1,"h":2,"colors":["orange","purple"]},{"x":4,"y":6,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":7,"w":1,"h":1,"colors":["blue","green"]},{"x":4,"y":3,"w":2,"h":1,"colors":["orange"]},{"x":2,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":0,"w":1,"h":1,"colors":["yellow"]},{"x":1,"y":6,"w":1,"h":2,"colors":["green"]},{"x":4,"y":1,"w":2,"h":1,"colors":["yellow"]},{"x":5,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":1,"w":1,"h":1,"colors":["yellow"]},{"x":2,"y":4,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":1,"y":2,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":6,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":6,"y":6,"w":1,"h":2,"colors":["gray"],"junk":true}],"par":30},{"w":7,"h":8,"walls":[[2,4],[2,2],[2,6]],"gates":[{"side":"B","pos":2,"len":2,"color":"red"},{"side":"R","pos":0,"len":1,"color":"blue"},{"side":"L","pos":0,"len":2,"color":"yellow"},{"side":"B","pos":5,"len":2,"color":"green"},{"side":"T","pos":4,"len":2,"color":"purple"},{"side":"L","pos":6,"len":2,"color":"orange","alt":"red"},{"side":"T","pos":0,"len":1,"color":"green","alt":"yellow"},{"side":"L","pos":3,"len":2,"color":"green","alt":"purple"}],"blocks":[{"x":0,"y":3,"w":2,"h":2,"colors":["orange"]},{"x":4,"y":6,"w":2,"h":1,"colors":["blue"]},{"x":1,"y":5,"w":1,"h":2,"colors":["orange"]},{"x":6,"y":3,"w":1,"h":2,"colors":["green"]},{"x":1,"y":0,"w":1,"h":3,"colors":["green"]},{"x":3,"y":1,"w":2,"h":3,"colors":["purple"],"ice":1},{"x":0,"y":5,"w":1,"h":1,"colors":["green"],"ice":1},{"x":0,"y":1,"w":1,"h":1,"colors":["yellow"],"slip":true},{"x":5,"y":1,"w":1,"h":2,"colors":["purple"]},{"x":5,"y":7,"w":1,"h":1,"colors":["red"]},{"x":3,"y":6,"w":1,"h":1,"colors":["green"],"slip":true},{"x":6,"y":6,"w":1,"h":2,"colors":["green"],"slip":true},{"x":3,"y":4,"w":1,"h":2,"colors":["red"]},{"x":3,"y":0,"w":1,"h":1,"colors":["blue"],"ice":1},{"x":0,"y":2,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":6,"w":1,"h":2,"colors":["orange"],"ice":1},{"x":0,"y":0,"w":1,"h":1,"colors":["green"]},{"x":4,"y":0,"w":3,"h":1,"colors":["blue"]}],"par":25},{"w":7,"h":8,"walls":[[4,2],[1,5],[3,1]],"gates":[{"side":"B","pos":4,"len":2,"color":"red"},{"side":"L","pos":6,"len":2,"color":"blue"},{"side":"R","pos":2,"len":2,"color":"yellow"},{"side":"R","pos":0,"len":1,"color":"green"},{"side":"B","pos":0,"len":1,"color":"purple"},{"side":"T","pos":2,"len":3,"color":"orange"},{"side":"T","pos":6,"len":1,"color":"orange"},{"side":"B","pos":2,"len":1,"color":"blue"}],"blocks":[{"x":0,"y":0,"w":3,"h":1,"colors":["green"],"ice":3},{"x":6,"y":0,"w":1,"h":2,"colors":["orange"],"axis":"v"},{"x":3,"y":2,"w":1,"h":2,"colors":["purple"],"ice":1},{"x":2,"y":4,"w":1,"h":3,"colors":["blue"],"axis":"v"},{"x":4,"y":0,"w":1,"h":2,"colors":["yellow"],"ice":1},{"x":0,"y":2,"w":1,"h":2,"colors":["purple"],"axis":"v"},{"x":4,"y":3,"w":2,"h":3,"colors":["red"],"axis":"v","ice":1},{"x":1,"y":6,"w":1,"h":2,"colors":["blue"]},{"x":3,"y":5,"w":1,"h":3,"colors":["blue"],"bomb":21},{"x":6,"y":2,"w":1,"h":1,"colors":["red"],"ice":3},{"x":0,"y":4,"w":1,"h":2,"colors":["purple"]},{"x":5,"y":7,"w":1,"h":1,"colors":["red"]},{"x":2,"y":7,"w":1,"h":1,"colors":["blue"]},{"x":0,"y":6,"w":1,"h":1,"colors":["purple"]},{"x":6,"y":7,"w":1,"h":1,"colors":["yellow"],"bomb":22},{"x":3,"y":0,"w":1,"h":1,"colors":["orange"]},{"x":0,"y":7,"w":1,"h":1,"colors":["purple"],"ice":1},{"x":4,"y":7,"w":1,"h":1,"colors":["red"]},{"x":6,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":1,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":6,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":1,"y":1,"w":2,"h":1,"colors":["gray"],"junk":true}],"par":27},{"w":7,"h":8,"walls":[[3,1],[5,2],[1,4]],"gates":[{"side":"B","pos":2,"len":3,"color":"red"},{"side":"T","pos":2,"len":1,"color":"blue","alt":"green"},{"side":"R","pos":4,"len":1,"color":"yellow"},{"side":"L","pos":4,"len":3,"color":"green"},{"side":"R","pos":2,"len":1,"color":"purple"},{"side":"L","pos":1,"len":2,"color":"orange","alt":"purple"},{"side":"T","pos":5,"len":1,"color":"red"},{"side":"T","pos":0,"len":1,"color":"red"}],"blocks":[{"x":1,"y":2,"w":1,"h":2,"colors":["orange","red"]},{"x":5,"y":0,"w":1,"h":1,"colors":["red"]},{"x":2,"y":5,"w":1,"h":3,"colors":["red","blue"],"slip":true},{"x":3,"y":4,"w":3,"h":1,"colors":["yellow"],"slip":true},{"x":3,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":2,"y":3,"w":1,"h":2,"colors":["blue"],"slip":true},{"x":6,"y":3,"w":1,"h":1,"colors":["purple"]},{"x":0,"y":0,"w":1,"h":1,"colors":["red"],"slip":true},{"x":3,"y":5,"w":1,"h":3,"colors":["red"]},{"x":1,"y":5,"w":1,"h":1,"colors":["green"]},{"x":2,"y":0,"w":1,"h":2,"colors":["blue"]},{"x":6,"y":4,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":7,"w":1,"h":1,"colors":["green"]},{"x":0,"y":1,"w":1,"h":2,"colors":["orange"]},{"x":6,"y":5,"w":1,"h":3,"colors":["red"]},{"x":4,"y":7,"w":1,"h":1,"colors":["red"]},{"x":0,"y":6,"w":1,"h":1,"colors":["green"]}],"par":26},{"w":7,"h":8,"walls":[[2,5],[2,6],[5,5]],"gates":[{"side":"R","pos":5,"len":1,"color":"red"},{"side":"T","pos":4,"len":1,"color":"blue"},{"side":"B","pos":0,"len":2,"color":"yellow"},{"side":"R","pos":1,"len":1,"color":"green"},{"side":"T","pos":6,"len":1,"color":"purple"},{"side":"L","pos":6,"len":1,"color":"orange","alt":"purple"},{"side":"T","pos":0,"len":3,"color":"red","alt":"blue"},{"side":"B","pos":3,"len":3,"color":"blue"}],"blocks":[{"x":3,"y":4,"w":3,"h":1,"colors":["green"]},{"x":6,"y":7,"w":1,"h":1,"colors":["red"],"slip":true,"bomb":23},{"x":2,"y":2,"w":1,"h":2,"colors":["blue"]},{"x":2,"y":1,"w":2,"h":1,"colors":["green"],"axis":"h"},{"x":3,"y":5,"w":2,"h":2,"colors":["blue"],"slip":true},{"x":3,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":0,"y":3,"w":2,"h":2,"colors":["yellow"]},{"x":0,"y":0,"w":2,"h":3,"colors":["red"],"axis":"v"},{"x":0,"y":5,"w":2,"h":1,"colors":["orange"]},{"x":5,"y":7,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":2,"w":1,"h":2,"colors":["blue"],"axis":"v"},{"x":5,"y":2,"w":1,"h":1,"colors":["red"]},{"x":6,"y":1,"w":1,"h":1,"colors":["green"]},{"x":0,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":4,"y":0,"w":1,"h":2,"colors":["blue"],"axis":"v"},{"x":6,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":2,"y":7,"w":1,"h":1,"colors":["yellow"],"bomb":22},{"x":1,"y":6,"w":1,"h":2,"colors":["yellow"],"axis":"v"},{"x":0,"y":6,"w":1,"h":1,"colors":["orange"]},{"x":2,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":0,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":3,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":0,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":6,"y":2,"w":1,"h":2,"colors":["gray"],"junk":true}],"par":30},{"w":7,"h":8,"walls":[[3,3],[1,1],[3,5]],"gates":[{"side":"R","pos":3,"len":3,"color":"red"},{"side":"T","pos":4,"len":2,"color":"blue"},{"side":"B","pos":4,"len":3,"color":"yellow"},{"side":"L","pos":4,"len":1,"color":"green"},{"side":"T","pos":1,"len":2,"color":"purple"},{"side":"B","pos":0,"len":2,"color":"orange"},{"side":"R","pos":1,"len":1,"color":"purple"},{"side":"L","pos":7,"len":1,"color":"blue"}],"blocks":[{"x":0,"y":2,"w":2,"h":3,"colors":["orange"],"bomb":22},{"x":1,"y":7,"w":1,"h":1,"colors":["orange","purple"]},{"x":4,"y":4,"w":3,"h":1,"colors":["red"]},{"x":3,"y":4,"w":1,"h":1,"colors":["green"],"ice":2},{"x":4,"y":2,"w":1,"h":2,"colors":["blue"]},{"x":0,"y":1,"w":1,"h":1,"colors":["green"]},{"x":6,"y":5,"w":1,"h":1,"colors":["red","yellow"],"ice":1},{"x":4,"y":0,"w":3,"h":1,"colors":["purple"]},{"x":1,"y":5,"w":2,"h":2,"colors":["orange"],"ice":3},{"x":4,"y":5,"w":2,"h":2,"colors":["yellow"]},{"x":6,"y":6,"w":1,"h":1,"colors":["yellow"]},{"x":2,"y":1,"w":1,"h":1,"colors":["purple"]},{"x":5,"y":7,"w":1,"h":1,"colors":["yellow"],"ice":2},{"x":0,"y":6,"w":1,"h":1,"colors":["orange","blue"]},{"x":6,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":4,"y":1,"w":1,"h":1,"colors":["purple"],"ice":1},{"x":3,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":2,"y":0,"w":1,"h":1,"colors":["purple"],"ice":1},{"x":5,"y":1,"w":2,"h":1,"colors":["purple"]}],"par":27},{"w":7,"h":8,"walls":[[5,6],[4,4],[4,6]],"gates":[{"side":"L","pos":4,"len":3,"color":"red"},{"side":"R","pos":2,"len":1,"color":"blue"},{"side":"T","pos":2,"len":3,"color":"yellow"},{"side":"B","pos":1,"len":2,"color":"green"},{"side":"R","pos":7,"len":1,"color":"purple"},{"side":"B","pos":4,"len":1,"color":"orange"},{"side":"L","pos":2,"len":1,"color":"green"},{"side":"R","pos":4,"len":1,"color":"green"}],"blocks":[{"x":2,"y":3,"w":2,"h":1,"colors":["purple"],"slip":true},{"x":1,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":4,"y":5,"w":3,"h":1,"colors":["red"]},{"x":3,"y":5,"w":1,"h":1,"colors":["purple"],"slip":true},{"x":1,"y":3,"w":1,"h":1,"colors":["green"],"slip":true},{"x":5,"y":7,"w":2,"h":1,"colors":["purple"],"axis":"h"},{"x":4,"y":3,"w":1,"h":1,"colors":["yellow"]},{"x":4,"y":2,"w":3,"h":1,"colors":["blue"],"axis":"h"},{"x":2,"y":0,"w":2,"h":2,"colors":["yellow"]},{"x":4,"y":0,"w":2,"h":1,"colors":["blue"]},{"x":1,"y":4,"w":3,"h":1,"colors":["red"]},{"x":0,"y":4,"w":1,"h":1,"colors":["green"]},{"x":0,"y":5,"w":1,"h":1,"colors":["red"],"slip":true},{"x":5,"y":3,"w":1,"h":1,"colors":["green"]},{"x":2,"y":5,"w":1,"h":3,"colors":["green"],"axis":"v"},{"x":0,"y":6,"w":2,"h":1,"colors":["red"],"axis":"h"},{"x":6,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":4,"w":1,"h":1,"colors":["green"],"slip":true},{"x":0,"y":2,"w":1,"h":1,"colors":["green"]},{"x":3,"y":6,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":1,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":1,"y":0,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":1,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":6,"y":6,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":32},{"w":7,"h":8,"walls":[[3,4],[1,2],[3,2]],"gates":[{"side":"B","pos":3,"len":2,"color":"red","alt":"green"},{"side":"B","pos":1,"len":1,"color":"blue"},{"side":"L","pos":6,"len":2,"color":"yellow"},{"side":"R","pos":3,"len":2,"color":"green","alt":"orange"},{"side":"T","pos":5,"len":1,"color":"purple"},{"side":"L","pos":0,"len":2,"color":"orange"},{"side":"L","pos":4,"len":1,"color":"orange"},{"side":"T","pos":0,"len":3,"color":"orange","alt":"yellow"}],"blocks":[{"x":6,"y":0,"w":1,"h":2,"colors":["orange"],"bomb":19},{"x":1,"y":3,"w":1,"h":1,"colors":["orange"]},{"x":6,"y":7,"w":1,"h":1,"colors":["green"]},{"x":4,"y":5,"w":2,"h":3,"colors":["red"],"ice":3},{"x":0,"y":5,"w":1,"h":1,"colors":["orange"],"ice":3},{"x":1,"y":1,"w":1,"h":1,"colors":["orange"]},{"x":0,"y":7,"w":1,"h":1,"colors":["blue"],"bomb":25},{"x":0,"y":6,"w":3,"h":1,"colors":["yellow"],"ice":1},{"x":3,"y":0,"w":1,"h":1,"colors":["orange"]},{"x":3,"y":5,"w":1,"h":2,"colors":["red"]},{"x":0,"y":0,"w":3,"h":1,"colors":["orange"]},{"x":4,"y":2,"w":3,"h":2,"colors":["green"]},{"x":4,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":1,"y":4,"w":2,"h":1,"colors":["orange"]},{"x":0,"y":1,"w":1,"h":1,"colors":["orange"]},{"x":2,"y":1,"w":1,"h":1,"colors":["purple"],"ice":1},{"x":1,"y":7,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":4,"w":3,"h":1,"colors":["green"]},{"x":5,"y":0,"w":1,"h":2,"colors":["purple"]},{"x":2,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":2,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":6,"y":6,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":3,"w":2,"h":1,"colors":["gray"],"junk":true}],"par":29},{"w":7,"h":8,"walls":[[1,1],[2,2],[4,4]],"gates":[{"side":"T","pos":3,"len":2,"color":"red","alt":"orange"},{"side":"B","pos":6,"len":1,"color":"blue"},{"side":"L","pos":1,"len":2,"color":"yellow"},{"side":"T","pos":1,"len":1,"color":"green"},{"side":"R","pos":7,"len":1,"color":"purple","alt":"red"},{"side":"R","pos":2,"len":3,"color":"orange"},{"side":"L","pos":5,"len":3,"color":"purple"},{"side":"B","pos":0,"len":2,"color":"blue"},{"side":"B","pos":3,"len":2,"color":"blue"}],"blocks":[{"x":2,"y":6,"w":2,"h":2,"colors":["blue"]},{"x":3,"y":1,"w":2,"h":3,"colors":["red"]},{"x":6,"y":1,"w":1,"h":1,"colors":["purple","blue"]},{"x":0,"y":0,"w":1,"h":3,"colors":["purple","blue"]},{"x":2,"y":1,"w":1,"h":1,"colors":["red","green"]},{"x":6,"y":5,"w":1,"h":1,"colors":["blue","purple"]},{"x":5,"y":5,"w":1,"h":2,"colors":["blue"]},{"x":3,"y":0,"w":1,"h":1,"colors":["red","green"]},{"x":2,"y":4,"w":2,"h":2,"colors":["purple","blue"]},{"x":5,"y":4,"w":2,"h":1,"colors":["orange"]},{"x":6,"y":7,"w":1,"h":1,"colors":["blue","purple"],"slip":true},{"x":4,"y":0,"w":1,"h":1,"colors":["red"]},{"x":1,"y":7,"w":1,"h":1,"colors":["blue"]},{"x":4,"y":6,"w":1,"h":2,"colors":["blue"]},{"x":5,"y":3,"w":2,"h":1,"colors":["orange"],"slip":true},{"x":1,"y":0,"w":1,"h":1,"colors":["green"]},{"x":0,"y":6,"w":2,"h":1,"colors":["purple"]},{"x":0,"y":7,"w":1,"h":1,"colors":["purple"]}],"par":33},{"w":7,"h":8,"walls":[[4,6],[2,3],[5,2]],"gates":[{"side":"L","pos":7,"len":1,"color":"red"},{"side":"T","pos":2,"len":3,"color":"blue"},{"side":"B","pos":2,"len":1,"color":"yellow"},{"side":"B","pos":0,"len":1,"color":"green"},{"side":"B","pos":6,"len":1,"color":"purple"},{"side":"R","pos":3,"len":1,"color":"orange"},{"side":"L","pos":2,"len":3,"color":"green"},{"side":"R","pos":5,"len":3,"color":"green"}],"blocks":[{"x":1,"y":7,"w":1,"h":1,"colors":["red"]},{"x":1,"y":3,"w":1,"h":2,"colors":["green"],"bomb":16},{"x":4,"y":3,"w":3,"h":1,"colors":["orange"],"axis":"h"},{"x":3,"y":2,"w":1,"h":2,"colors":["yellow"]},{"x":0,"y":2,"w":3,"h":1,"colors":["green"],"axis":"h"},{"x":3,"y":0,"w":1,"h":2,"colors":["blue"],"axis":"v"},{"x":6,"y":7,"w":1,"h":1,"colors":["purple"],"ice":2},{"x":0,"y":5,"w":1,"h":1,"colors":["green"]},{"x":3,"y":6,"w":1,"h":2,"colors":["yellow"],"bomb":20},{"x":2,"y":5,"w":2,"h":1,"colors":["green"],"axis":"h"},{"x":0,"y":1,"w":1,"h":1,"colors":["blue"],"ice":3},{"x":0,"y":3,"w":1,"h":1,"colors":["green"],"slip":true},{"x":0,"y":4,"w":1,"h":1,"colors":["red"],"slip":true},{"x":0,"y":6,"w":1,"h":2,"colors":["green"]},{"x":6,"y":6,"w":1,"h":1,"colors":["green"],"ice":1},{"x":6,"y":5,"w":1,"h":1,"colors":["green"]},{"x":2,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":2,"y":6,"w":1,"h":2,"colors":["yellow"],"slip":true},{"x":4,"y":0,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":0,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":4,"y":1,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":6,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":0,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":3,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":26},{"w":7,"h":8,"walls":[[5,3],[1,3],[4,3]],"gates":[{"side":"L","pos":2,"len":1,"color":"red","alt":"yellow"},{"side":"T","pos":0,"len":1,"color":"blue"},{"side":"L","pos":6,"len":1,"color":"yellow"},{"side":"B","pos":2,"len":3,"color":"green"},{"side":"T","pos":4,"len":3,"color":"purple"},{"side":"R","pos":5,"len":2,"color":"orange","alt":"blue"},{"side":"B","pos":6,"len":1,"color":"orange"},{"side":"R","pos":1,"len":1,"color":"purple","alt":"red"}],"blocks":[{"x":5,"y":4,"w":2,"h":2,"colors":["green"]},{"x":2,"y":1,"w":3,"h":1,"colors":["purple"]},{"x":1,"y":1,"w":1,"h":2,"colors":["blue"]},{"x":1,"y":7,"w":3,"h":1,"colors":["green","yellow"]},{"x":4,"y":6,"w":1,"h":1,"colors":["green"]},{"x":5,"y":2,"w":2,"h":1,"colors":["red"]},{"x":5,"y":1,"w":2,"h":1,"colors":["purple"]},{"x":0,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":0,"w":1,"h":2,"colors":["blue"],"slip":true},{"x":1,"y":0,"w":2,"h":1,"colors":["purple"]},{"x":6,"y":3,"w":1,"h":1,"colors":["orange"]},{"x":4,"y":2,"w":1,"h":1,"colors":["red","yellow"]},{"x":5,"y":0,"w":2,"h":1,"colors":["purple"]},{"x":6,"y":6,"w":1,"h":2,"colors":["orange"]},{"x":2,"y":6,"w":2,"h":1,"colors":["yellow"],"slip":true},{"x":0,"y":6,"w":2,"h":1,"colors":["yellow"],"slip":true},{"x":0,"y":4,"w":1,"h":1,"colors":["red"]},{"x":4,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":4,"y":7,"w":1,"h":1,"colors":["green"]},{"x":0,"y":2,"w":1,"h":1,"colors":["red"]}],"par":29},{"w":7,"h":8,"walls":[[5,6],[5,2],[3,3]],"gates":[{"side":"R","pos":2,"len":1,"color":"red","alt":"orange"},{"side":"T","pos":6,"len":1,"color":"blue"},{"side":"L","pos":4,"len":1,"color":"yellow"},{"side":"R","pos":0,"len":1,"color":"green"},{"side":"R","pos":4,"len":3,"color":"purple"},{"side":"B","pos":0,"len":3,"color":"orange"},{"side":"L","pos":6,"len":2,"color":"orange","alt":"green"},{"side":"B","pos":4,"len":1,"color":"orange"}],"blocks":[{"x":3,"y":6,"w":1,"h":2,"colors":["orange"]},{"x":3,"y":5,"w":1,"h":1,"colors":["orange"]},{"x":0,"y":1,"w":1,"h":2,"colors":["orange"]},{"x":6,"y":1,"w":1,"h":3,"colors":["blue"]},{"x":1,"y":0,"w":1,"h":2,"colors":["orange"]},{"x":0,"y":4,"w":1,"h":3,"colors":["orange"],"ice":2},{"x":0,"y":0,"w":1,"h":1,"colors":["blue"],"ice":1},{"x":2,"y":4,"w":3,"h":1,"colors":["yellow"],"ice":2},{"x":4,"y":1,"w":1,"h":3,"colors":["orange"],"bomb":16},{"x":5,"y":3,"w":1,"h":2,"colors":["purple"]},{"x":5,"y":7,"w":1,"h":1,"colors":["orange"],"ice":1},{"x":6,"y":7,"w":1,"h":1,"colors":["orange"],"ice":2},{"x":2,"y":0,"w":1,"h":1,"colors":["green"]},{"x":5,"y":0,"w":2,"h":1,"colors":["green"]},{"x":6,"y":4,"w":1,"h":2,"colors":["purple"]},{"x":4,"y":5,"w":1,"h":2,"colors":["orange"],"bomb":15},{"x":1,"y":5,"w":2,"h":2,"colors":["orange"],"ice":1},{"x":2,"y":3,"w":1,"h":1,"colors":["yellow"],"bomb":19},{"x":2,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":4,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":1,"y":7,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":1,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":3,"y":0,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":5,"y":1,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":31},{"w":7,"h":8,"walls":[[5,3],[2,5],[5,1],[1,5]],"gates":[{"side":"T","pos":5,"len":1,"color":"red"},{"side":"B","pos":0,"len":2,"color":"blue","alt":"red"},{"side":"L","pos":4,"len":2,"color":"yellow"},{"side":"B","pos":4,"len":2,"color":"green"},{"side":"R","pos":1,"len":2,"color":"purple"},{"side":"R","pos":5,"len":2,"color":"orange"},{"side":"T","pos":1,"len":3,"color":"yellow"},{"side":"L","pos":1,"len":2,"color":"red","alt":"orange"}],"blocks":[{"x":2,"y":6,"w":2,"h":1,"colors":["blue","green"],"bomb":26},{"x":2,"y":3,"w":1,"h":2,"colors":["yellow"]},{"x":5,"y":6,"w":2,"h":2,"colors":["orange"]},{"x":1,"y":0,"w":1,"h":1,"colors":["yellow","red"],"slip":true},{"x":6,"y":0,"w":1,"h":1,"colors":["red"],"bomb":28},{"x":3,"y":4,"w":3,"h":1,"colors":["yellow"],"slip":true},{"x":4,"y":3,"w":1,"h":1,"colors":["green"]},{"x":0,"y":0,"w":1,"h":2,"colors":["red"]},{"x":6,"y":4,"w":1,"h":2,"colors":["purple"]},{"x":0,"y":2,"w":1,"h":2,"colors":["yellow"]},{"x":3,"y":5,"w":3,"h":1,"colors":["orange"],"axis":"h"},{"x":4,"y":6,"w":1,"h":2,"colors":["green"],"axis":"v"},{"x":0,"y":7,"w":1,"h":1,"colors":["blue"]},{"x":6,"y":1,"w":1,"h":2,"colors":["purple"]},{"x":2,"y":2,"w":2,"h":1,"colors":["red"],"axis":"h"},{"x":1,"y":6,"w":1,"h":2,"colors":["blue"]},{"x":3,"y":1,"w":2,"h":1,"colors":["yellow"]},{"x":1,"y":1,"w":1,"h":1,"colors":["red"]},{"x":0,"y":5,"w":1,"h":1,"colors":["yellow"],"slip":true},{"x":5,"y":0,"w":1,"h":1,"colors":["red"]}],"par":30},{"w":7,"h":8,"walls":[[4,2],[5,1],[3,4],[2,3]],"gates":[{"side":"R","pos":6,"len":2,"color":"red","alt":"blue"},{"side":"L","pos":5,"len":3,"color":"blue","alt":"yellow"},{"side":"T","pos":5,"len":1,"color":"yellow"},{"side":"B","pos":6,"len":1,"color":"green"},{"side":"T","pos":0,"len":1,"color":"purple"},{"side":"B","pos":4,"len":1,"color":"orange"},{"side":"R","pos":1,"len":1,"color":"green"},{"side":"R","pos":3,"len":1,"color":"yellow","alt":"green"},{"side":"B","pos":2,"len":1,"color":"yellow"}],"blocks":[{"x":6,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":6,"y":5,"w":1,"h":1,"colors":["red"]},{"x":0,"y":4,"w":3,"h":1,"colors":["blue"],"ice":2},{"x":2,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":6,"y":4,"w":1,"h":1,"colors":["green"],"ice":2},{"x":6,"y":1,"w":1,"h":1,"colors":["yellow"]},{"x":1,"y":5,"w":3,"h":2,"colors":["blue"],"slip":true},{"x":6,"y":0,"w":1,"h":1,"colors":["green"],"ice":1},{"x":1,"y":0,"w":1,"h":1,"colors":["yellow"],"bomb":25},{"x":5,"y":4,"w":1,"h":1,"colors":["yellow"]},{"x":4,"y":6,"w":1,"h":1,"colors":["orange"],"slip":true},{"x":0,"y":5,"w":1,"h":2,"colors":["blue"]},{"x":0,"y":7,"w":1,"h":1,"colors":["yellow"]},{"x":1,"y":1,"w":1,"h":3,"colors":["purple"],"bomb":29},{"x":3,"y":3,"w":3,"h":1,"colors":["yellow"],"axis":"h"},{"x":3,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":5,"y":0,"w":1,"h":1,"colors":["yellow"]},{"x":0,"y":0,"w":1,"h":2,"colors":["purple"]},{"x":4,"y":7,"w":1,"h":1,"colors":["orange"]},{"x":5,"y":6,"w":2,"h":1,"colors":["red"],"slip":true},{"x":0,"y":3,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":2,"y":0,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":6,"y":2,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":4,"y":4,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":2,"y":1,"w":2,"h":1,"colors":["gray"],"junk":true}],"par":33},{"w":7,"h":8,"walls":[[1,1],[5,5],[1,6],[2,2]],"gates":[{"side":"B","pos":2,"len":1,"color":"red"},{"side":"T","pos":0,"len":2,"color":"blue"},{"side":"R","pos":0,"len":3,"color":"yellow"},{"side":"B","pos":4,"len":1,"color":"green"},{"side":"T","pos":3,"len":2,"color":"purple","alt":"orange"},{"side":"T","pos":6,"len":1,"color":"orange","alt":"red"},{"side":"L","pos":1,"len":1,"color":"orange"},{"side":"R","pos":7,"len":1,"color":"blue","alt":"purple"},{"side":"B","pos":6,"len":1,"color":"orange"}],"blocks":[{"x":2,"y":0,"w":1,"h":2,"colors":["orange","yellow"]},{"x":0,"y":3,"w":1,"h":1,"colors":["orange","blue"]},{"x":3,"y":5,"w":1,"h":2,"colors":["red"],"bomb":29},{"x":4,"y":2,"w":1,"h":3,"colors":["green"],"axis":"v"},{"x":5,"y":3,"w":1,"h":2,"colors":["yellow","orange"]},{"x":5,"y":6,"w":1,"h":1,"colors":["orange","blue"],"slip":true},{"x":0,"y":0,"w":2,"h":1,"colors":["blue"],"ice":3},{"x":3,"y":2,"w":1,"h":3,"colors":["purple"],"ice":3},{"x":2,"y":3,"w":1,"h":3,"colors":["red"],"axis":"v"},{"x":0,"y":6,"w":1,"h":1,"colors":["orange"]},{"x":6,"y":0,"w":1,"h":1,"colors":["purple","orange"],"slip":true},{"x":6,"y":5,"w":1,"h":3,"colors":["orange"]},{"x":5,"y":1,"w":1,"h":2,"colors":["yellow"]},{"x":3,"y":1,"w":2,"h":1,"colors":["purple"],"ice":2},{"x":4,"y":5,"w":1,"h":3,"colors":["green"],"ice":3},{"x":6,"y":3,"w":1,"h":2,"colors":["yellow"],"bomb":33},{"x":1,"y":7,"w":1,"h":1,"colors":["red"],"slip":true,"bomb":35},{"x":2,"y":6,"w":1,"h":1,"colors":["red"]},{"x":3,"y":0,"w":1,"h":1,"colors":["purple"]},{"x":2,"y":7,"w":1,"h":1,"colors":["red"]},{"x":1,"y":4,"w":1,"h":1,"colors":["gray"],"junk":true},{"x":0,"y":1,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":0,"y":5,"w":2,"h":1,"colors":["gray"],"junk":true},{"x":1,"y":2,"w":1,"h":2,"colors":["gray"],"junk":true},{"x":5,"y":0,"w":1,"h":1,"colors":["gray"],"junk":true}],"par":40}];
+{
+// ---------- palette ----------
+const PAL = {
+  red:    { hi: '#ffb3c1', base: '#ff4f7b', lo: '#d6285a', deep: '#8e1238', glow: 'rgba(255,79,123,.7)' },
+  blue:   { hi: '#b3d4ff', base: '#4d8dff', lo: '#2c5fe0', deep: '#18338f', glow: 'rgba(77,141,255,.7)' },
+  yellow: { hi: '#fffbc2', base: '#ffe81f', lo: '#f2cc00', deep: '#a38a00', glow: 'rgba(255,232,31,.75)' },
+  green:  { hi: '#c4ffb3', base: '#4fdc6a', lo: '#22ad45', deep: '#0f6b29', glow: 'rgba(79,220,106,.7)' },
+  purple: { hi: '#e2c4ff', base: '#a66bff', lo: '#7b3ff0', deep: '#45209a', glow: 'rgba(166,107,255,.7)' },
+  gray:   { hi: '#ffffff', base: '#d5d9e6', lo: '#a9afc4', deep: '#5d6380', glow: 'rgba(220,225,240,.5)' },
+  orange: { hi: '#ffb27a', base: '#ff6a10', lo: '#d94800', deep: '#7f2600', glow: 'rgba(255,106,16,.75)' },
+};
+const PNAMES = Object.keys(PAL).filter(k => k !== 'gray');
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+let progress = store.get('bx3.progress', {}), seenTips = store.get('bx3.tips', {});
+
+// ---------- audio ----------
+let actx = null;
+function tone(f1, f2, dur, vol, wave, delay = 0) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = wave; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+const SND = {
+  tick: () => tone(520, 400, 0.07, 0.1, 'triangle'),
+  slide: () => tone(300, 160, 0.16, 0.12, 'sine'),
+  thud: () => tone(150, 70, 0.15, 0.25, 'sine'),
+  pop: () => { tone(600 + combo * 90, 1400 + combo * 160, 0.18, 0.2, 'triangle'); tone(1200 + combo * 120, 2200, 0.1, 0.06, 'sine', 0.04); },
+  crack: () => tone(1000, 180, 0.22, 0.14, 'sawtooth'),
+  boom: () => { tone(120, 30, 0.6, 0.5, 'sawtooth'); tone(80, 30, 0.7, 0.4, 'sine'); },
+  flip: () => tone(880, 1100, 0.06, 0.05, 'square'),
+  win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f * 1.01, 0.35, 0.16, 'triangle', i * 0.1)),
+};
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+// ---------- state ----------
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let LI = 0, level, st, hist, combo = 0, comboT = 0, bestCombo = 0, won = false, lost = false;
+let vis = [], gateFlip = [], particles = [], floaters = [], anims = [];
+let geo = { cs: 40, ox: 0, oy: 0, bw: 14, W: 0, H: 0 };
+let loadTok = 0, started = false, shakeAmt = 0, hint = null, hintT = 0, drag = null;
+
+const limitOf = lv => lv.par + Math.max(3, Math.round(lv.par * 0.2));
+const starsFor = (m, par) => m <= par ? 3 : m <= par + Math.ceil((limitOf(level) - par) / 2) ? 2 : 1;
+const exitsLeft = () => remaining(level, st);
+
+function loadLevel(i) {
+  loadTok++;
+  document.querySelectorAll('.ov').forEach(o => o.id !== 'ovMenu' && o.id !== 'ovTip' && o.classList.remove('show'));
+  LI = Math.max(0, Math.min(LEVELS.length - 1, i));
+  level = LEVELS[LI]; level.hasAlt = level.gates.some(g => g.alt);
+  st = makeState(level); hist = []; combo = 0; bestCombo = 0; won = lost = false;
+  particles = []; floaters = []; anims = []; hint = null; drag = null;
+  vis = level.blocks.map(() => ({ ox: 0, oy: 0, shake: 0, flash: 0, pop: 0, exitGate: null, squash: 0 }));
+  gateFlip = level.gates.map(() => 0);
+  document.getElementById('title').textContent = 'Level ' + (LI + 1);
+  hud(); layout(); if (started) maybeTip();
+}
+function hud() {
+  document.getElementById('moves').textContent = st.m;
+  document.getElementById('par').textContent = level.par;
+  const lim = limitOf(level), left = Math.max(0, lim - st.m);
+  document.getElementById('left').textContent = left;
+  document.getElementById('mfill').style.width = (left / lim * 100) + '%';
+  document.querySelector('.meter').classList.toggle('warn', left <= 3);
+  const s = starsFor(st.m, level.par);
+  document.getElementById('starsNow').innerHTML = [0, 1, 2].map(k => k < s ? '★' : '<span class="off">★</span>').join('');
+}
+
+// ---------- tips ----------
+const TIPS = [
+  ['basic', () => LI === 0, '블록을 밀어서 탈출', '블록을 끌어서 테두리의 <b>같은 색 문</b>으로 빼내세요. <b>남은 이동</b>이 0이 되면 실패! 되돌리기도 힌트도 없으니 한 수 한 수 신중하게.', { colors: ['blue'] }],
+  ['axis', () => level.blocks.some(b => b.axis), '한 방향 블록', '화살표가 있는 블록은 <b>화살표 방향으로만</b> 움직여요.', { colors: ['purple'], axis: 'h' }],
+  ['ice', () => level.blocks.some(b => b.ice), '얼음 블록', '숫자만큼 <b>다른 블록이 탈출해야</b> 얼음이 녹아요.', { colors: ['blue'], ice: 2 }],
+  ['slip', () => level.blocks.some(b => b.slip), '미끄럼 젤리', '줄무늬 블록은 한 번 밀면 <b>부딪힐 때까지 쭉</b> 미끄러져요. 중간에 못 세워요!', { colors: ['green'], slip: true }],
+  ['alt', () => level.gates.some(g => g.alt), '변덕 문', '문 색이 <b>한 번 움직일 때마다 바뀌어요</b>. 문 옆 동그라미가 다음에 바뀔 색이에요.', { alt: true }],
+  ['bomb', () => level.blocks.some(b => b.bomb), '폭탄 블록', '폭탄 숫자는 <b>터지기까지 남은 이동</b>이에요. 0이 되기 전에 빼내지 못하면 펑! 바로 게임 오버예요.', { colors: ['red'], bomb: 4 }],
+  ['junk', () => level.blocks.some(b => b.junk), '길막 블록', '연한 회색 블록은 <b>어떤 문으로도 못 나가요</b>. 밀어서 비켜 줄 수만 있고, 빼지 않아도 클리어돼요.', { colors: ['gray'] }],
+  ['layer', () => level.blocks.some(b => b.colors.length > 1), '속 든 젤리', '겉 젤리 색 문으로 먼저 빼면 <b>껍질이 벗겨지고</b>, 그다음 속 사탕 색 문으로 빼내야 해요.', { colors: ['orange', 'blue'] }],
+];
+function maybeTip() {
+  for (const [k, cond, t, txt, demo] of TIPS) {
+    if (cond() && !seenTips[k]) {
+      seenTips[k] = 1; store.set('bx3.tips', seenTips);
+      document.getElementById('tipTitle').textContent = t;
+      document.getElementById('tipText').innerHTML = txt;
+      drawTipArt(demo);
+      document.getElementById('ovTip').classList.add('show');
+      return;
+    }
+  }
+}
+function drawTipArt(d) {
+  const c = document.getElementById('tipArt'), x = c.getContext('2d');
+  x.clearRect(0, 0, 192, 192);
+  const save = [ctx, geo.cs]; ctxSwap(x, 112);
+  if (d.alt) { drawGateBar(20, 82, 112, 28, 'T', 'red', 'blue', 0); }
+  else drawBlock(40, 40, 112, 112, { colors: d.colors, axis: d.axis, slip: d.slip, ice: d.ice, bomb: d.bomb }, 0, d.ice || 0, d.bomb || null);
+  ctxSwap(save[0], save[1]);
+}
+function ctxSwap(c, cs) { C = c; geo.cs = cs; }
+
+// ---------- layout ----------
+function layout() {
+  const stage = document.getElementById('stage');
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const W = stage.clientWidth, H = stage.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = Math.floor(Math.min((W - 24) / (level.w + 0.8), (H - 24) / (level.h + 0.8)));
+  geo = { cs, bw: Math.round(cs * 0.4), W, H, ox: Math.round((W - cs * level.w) / 2), oy: Math.round((H - cs * level.h) / 2) };
+}
+window.addEventListener('resize', () => { if (level) layout(); sizeBg(); });
+
+// ---------- drawing ----------
+let C = ctx;
+function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); C.beginPath(); C.moveTo(x + r, y); C.arcTo(x + w, y, x + w, y + h, r); C.arcTo(x + w, y + h, x, y + h, r); C.arcTo(x, y + h, x, y, r); C.arcTo(x, y, x + w, y, r); C.closePath(); }
+
+// candy jelly body
+function jelly(x, y, w, h, col, r) {
+  const cs = geo.cs, depth = cs * 0.1;
+  C.save(); C.shadowColor = 'rgba(0,0,10,.55)'; C.shadowBlur = cs * 0.22; C.shadowOffsetY = cs * 0.1;
+  rr(x, y + depth, w, h - depth, r); C.fillStyle = col.deep; C.fill(); C.restore();
+  rr(x, y + depth * 0.35, w, h - depth * 0.35, r); C.fillStyle = col.lo; C.fill();
+  const g = C.createLinearGradient(x, y, x + w * 0.25, y + h);
+  g.addColorStop(0, col.hi); g.addColorStop(0.28, col.base); g.addColorStop(1, col.lo);
+  rr(x, y, w, h - depth, r); C.fillStyle = g; C.fill();
+  // inner rim light
+  C.save(); rr(x, y, w, h - depth, r); C.clip();
+  C.lineWidth = cs * 0.08; C.strokeStyle = 'rgba(255,255,255,.28)'; rr(x + cs * 0.03, y + cs * 0.03, w - cs * 0.06, h - depth - cs * 0.06, r * 0.9); C.stroke();
+  // bottom inner glow (light passing through jelly)
+  const bg = C.createLinearGradient(0, y + h * 0.55, 0, y + h);
+  bg.addColorStop(0, 'rgba(255,255,255,0)'); bg.addColorStop(1, 'rgba(255,255,255,.22)');
+  C.fillStyle = bg; C.fillRect(x, y + h * 0.5, w, h * 0.5);
+  // big specular
+  const sh = Math.min(h - depth, cs) * 0.42;
+  const sg = C.createLinearGradient(0, y, 0, y + sh);
+  sg.addColorStop(0, 'rgba(255,255,255,.85)'); sg.addColorStop(1, 'rgba(255,255,255,.05)');
+  rr(x + cs * 0.12, y + cs * 0.08, w - cs * 0.24, sh, sh * 0.5); C.fillStyle = sg; C.fill();
+  C.restore();
+  // glint
+  C.beginPath(); C.ellipse(x + cs * 0.24, y + cs * 0.2, cs * 0.07, cs * 0.045, -0.5, 0, 7); C.fillStyle = 'rgba(255,255,255,.95)'; C.fill();
+}
+
+function drawBlock(x, y, w, h, bl, layer, ice, bombN) {
+  const cs = geo.cs, ins = cs * 0.05, r = cs * 0.26;
+  x += ins; y += ins; w -= ins * 2; h -= ins * 2;
+  const outer = PAL[bl.colors[layer]], inner = layer < bl.colors.length - 1 ? PAL[bl.colors[layer + 1]] : null;
+  jelly(x, y, w, h, outer, r);
+  if (inner) { // candy core inside jelly
+    const k = cs * 0.24;
+    C.save(); C.globalAlpha = 0.95; jelly(x + k, y + k * 0.8, w - k * 2, h - k * 2, inner, r * 0.7); C.restore();
+    C.save(); rr(x, y, w, h - cs * 0.1, r); C.clip();
+    const sg = C.createLinearGradient(0, y, 0, y + h * 0.5); sg.addColorStop(0, 'rgba(255,255,255,.35)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+    C.fillStyle = sg; C.fillRect(x, y, w, h * 0.5); C.restore();
+  }
+  if (bl.slip) { // glossy diagonal stripes
+    C.save(); rr(x, y, w, h - cs * 0.1, r); C.clip();
+    C.strokeStyle = 'rgba(255,255,255,.3)'; C.lineWidth = cs * 0.13;
+    for (let t = -h; t < w + h; t += cs * 0.42) { C.beginPath(); C.moveTo(x + t, y + h); C.lineTo(x + t + h, y); C.stroke(); }
+    C.restore();
+  }
+  if (bl.axis) arrowGlyph(x + w / 2, y + (h - cs * 0.1) / 2, (bl.axis === 'h' ? w : h) - cs * 0.42, bl.axis === 'v');
+  if (bombN != null) bombBadge(x + w / 2, y + (h - cs * 0.1) / 2, bombN);
+  if (ice > 0) iceCover(x - ins * 0.5, y - ins * 0.5, w + ins, h + ins, ice);
+}
+function arrowGlyph(cx, cy, len, vert) {
+  const cs = geo.cs, a = cs * 0.2, hw = Math.max(len / 2, a * 1.6);
+  C.save(); C.translate(cx, cy); if (vert) C.rotate(Math.PI / 2);
+  C.beginPath(); C.moveTo(-hw, 0); C.lineTo(-hw + a, -a); C.lineTo(-hw + a, -a * 0.38); C.lineTo(hw - a, -a * 0.38); C.lineTo(hw - a, -a);
+  C.lineTo(hw, 0); C.lineTo(hw - a, a); C.lineTo(hw - a, a * 0.38); C.lineTo(-hw + a, a * 0.38); C.lineTo(-hw + a, a); C.closePath();
+  C.fillStyle = 'rgba(255,255,255,.95)'; C.shadowColor = 'rgba(0,0,40,.45)'; C.shadowOffsetY = cs * 0.03; C.shadowBlur = cs * 0.06; C.fill();
+  C.restore();
+}
+function bombBadge(cx, cy, n) {
+  const cs = geo.cs, rad = cs * 0.3, danger = n <= 3, pulse = danger ? 1 + Math.sin(performance.now() / 90) * 0.08 : 1;
+  C.save(); C.translate(cx, cy); C.scale(pulse, pulse);
+  if (danger) { C.shadowColor = '#ff2a2a'; C.shadowBlur = cs * 0.4; }
+  // fuse
+  C.strokeStyle = '#d9b27a'; C.lineWidth = cs * 0.05; C.beginPath(); C.moveTo(rad * 0.5, -rad * 0.75); C.quadraticCurveTo(rad * 0.9, -rad * 1.3, rad * 1.2, -rad * 1.1); C.stroke();
+  const sp = 0.6 + Math.random() * 0.4; C.fillStyle = '#ffde59'; C.beginPath(); C.arc(rad * 1.2, -rad * 1.1, cs * 0.06 * sp, 0, 7); C.fill();
+  const g = C.createRadialGradient(-rad * 0.35, -rad * 0.4, rad * 0.1, 0, 0, rad);
+  g.addColorStop(0, '#5b6178'); g.addColorStop(1, '#0d0f1a');
+  C.beginPath(); C.arc(0, 0, rad, 0, 7); C.fillStyle = g; C.fill();
+  C.shadowBlur = 0; C.lineWidth = cs * 0.035; C.strokeStyle = danger ? '#ff5a5a' : 'rgba(255,255,255,.6)'; C.stroke();
+  C.fillStyle = danger ? '#ff6b6b' : '#fff'; C.font = `700 ${Math.round(cs * 0.34)}px Fredoka, sans-serif`; C.textAlign = 'center'; C.textBaseline = 'middle';
+  C.fillText(n, 0, cs * 0.02);
+  C.restore();
+}
+function iceCover(x, y, w, h, n) {
+  const cs = geo.cs;
+  C.save(); rr(x, y, w, h, cs * 0.26);
+  const g = C.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, 'rgba(230,248,255,.9)'); g.addColorStop(0.5, 'rgba(160,215,255,.72)'); g.addColorStop(1, 'rgba(120,190,255,.85)');
+  C.fillStyle = g; C.fill(); C.lineWidth = cs * 0.05; C.strokeStyle = 'rgba(255,255,255,.95)'; C.stroke(); C.clip();
+  C.strokeStyle = 'rgba(255,255,255,.85)'; C.lineWidth = cs * 0.03;
+  C.beginPath(); C.moveTo(x + w * 0.08, y + h * 0.3); C.lineTo(x + w * 0.3, y + h * 0.12); C.moveTo(x + w * 0.7, y + h * 0.92); C.lineTo(x + w * 0.92, y + h * 0.7); C.stroke();
+  C.restore();
+  // snowflake badge
+  const bx = x + w / 2, by = y + h / 2, br = cs * 0.3;
+  C.beginPath(); C.arc(bx, by, br, 0, 7); C.fillStyle = '#2f8fe8'; C.fill(); C.lineWidth = cs * 0.05; C.strokeStyle = '#fff'; C.stroke();
+  C.fillStyle = '#fff'; C.font = `700 ${Math.round(cs * 0.34)}px Fredoka, sans-serif`; C.textAlign = 'center'; C.textBaseline = 'middle'; C.fillText(n, bx, by + cs * 0.02);
+}
+
+function gateRect(gt) {
+  const { cs, ox, oy, bw } = geo;
+  if (gt.side === 'T') return { x: ox + gt.pos * cs, y: oy - bw, w: gt.len * cs, h: bw };
+  if (gt.side === 'B') return { x: ox + gt.pos * cs, y: oy + level.h * cs, w: gt.len * cs, h: bw };
+  if (gt.side === 'L') return { x: ox - bw, y: oy + gt.pos * cs, w: bw, h: gt.len * cs };
+  return { x: ox + level.w * cs, y: oy + gt.pos * cs, w: bw, h: gt.len * cs };
+}
+function drawGateBar(x, y, w, h, side, color, alt, flip) {
+  const c = PAL[color], horiz = side === 'T' || side === 'B';
+  const t = Math.min(w, h) * 0.62;
+  let gx = x, gy = y, gw = w, gh = h;
+  if (horiz) { gh = t; gy = side === 'T' ? y + h - t - 2 : y + 2; gx += 4; gw -= 8; } else { gw = t; gx = side === 'L' ? x + w - t - 2 : x + 2; gy += 4; gh -= 8; }
+  C.save();
+  const sc = 1 - Math.sin(flip * Math.PI) * 0.9;
+  C.translate(gx + gw / 2, gy + gh / 2); horiz ? C.scale(1, sc) : C.scale(sc, 1); C.translate(-(gx + gw / 2), -(gy + gh / 2));
+  C.shadowColor = c.glow; C.shadowBlur = geo.cs * 0.45;
+  const g = horiz ? C.createLinearGradient(0, gy, 0, gy + gh) : C.createLinearGradient(gx, 0, gx + gw, 0);
+  g.addColorStop(0, c.hi); g.addColorStop(0.5, c.base); g.addColorStop(1, c.lo);
+  rr(gx, gy, gw, gh, Math.min(gw, gh) / 2); C.fillStyle = g; C.fill(); C.shadowBlur = 0;
+  // chevrons pointing out
+  const rot = { T: 0, R: Math.PI / 2, B: Math.PI, L: -Math.PI / 2 }[side], s = Math.min(gw, gh) * 0.3;
+  const n = Math.max(1, Math.round((horiz ? gw : gh) / geo.cs));
+  for (let k = 0; k < n; k++) {
+    const px = horiz ? gx + (k + 0.5) * gw / n : gx + gw / 2, py = horiz ? gy + gh / 2 : gy + (k + 0.5) * gh / n;
+    C.save(); C.translate(px, py); C.rotate(rot);
+    C.beginPath(); C.moveTo(-s * 1.1, s * 0.55); C.lineTo(0, -s * 0.6); C.lineTo(s * 1.1, s * 0.55); C.lineWidth = s * 0.5; C.lineCap = 'round'; C.lineJoin = 'round'; C.strokeStyle = 'rgba(255,255,255,.95)'; C.stroke();
+    C.restore();
+  }
+  C.restore();
+  if (alt) { // next colour dot beside the gate
+    const a = PAL[alt], dr = Math.min(gw, gh) * 0.72;
+    const dx = horiz ? gx + gw + dr * 0.75 : gx + gw / 2, dy = horiz ? gy + gh / 2 : gy + gh + dr * 0.75;
+    C.save(); C.shadowColor = 'rgba(0,0,0,.5)'; C.shadowBlur = 4;
+    const dg = C.createRadialGradient(dx - dr * 0.3, dy - dr * 0.35, dr * 0.1, dx, dy, dr);
+    dg.addColorStop(0, a.hi); dg.addColorStop(0.6, a.base); dg.addColorStop(1, a.lo);
+    C.beginPath(); C.arc(dx, dy, dr, 0, 7); C.fillStyle = dg; C.globalAlpha = 0.85; C.fill(); C.restore();
+    C.beginPath(); C.arc(dx, dy, dr, 0, 7); C.lineWidth = 2; C.strokeStyle = 'rgba(255,255,255,.85)'; C.stroke();
+  }
+}
+
+function drawBoard() {
+  const { cs, ox, oy, bw } = geo, W = level.w * cs, H = level.h * cs;
+  // glass tray
+  C.save(); C.shadowColor = 'rgba(0,0,0,.55)'; C.shadowBlur = 30; C.shadowOffsetY = 12;
+  rr(ox - bw, oy - bw, W + bw * 2, H + bw * 2, bw * 1.1);
+  const tg = C.createLinearGradient(0, oy - bw, 0, oy + H + bw); tg.addColorStop(0, '#34437f'); tg.addColorStop(1, '#1d2856');
+  C.fillStyle = tg; C.fill(); C.restore();
+  C.lineWidth = 2; C.strokeStyle = 'rgba(160,180,255,.35)'; rr(ox - bw + 1, oy - bw + 1, W + bw * 2 - 2, H + bw * 2 - 2, bw * 1.05); C.stroke();
+  // well
+  rr(ox - 3, oy - 3, W + 6, H + 6, cs * 0.2);
+  const wg = C.createLinearGradient(0, oy, 0, oy + H); wg.addColorStop(0, '#0a1130'); wg.addColorStop(1, '#111a42');
+  C.fillStyle = wg; C.fill();
+  for (let y = 0; y < level.h; y++) for (let x = 0; x < level.w; x++) {
+    rr(ox + x * cs + cs * 0.07, oy + y * cs + cs * 0.07, cs * 0.86, cs * 0.86, cs * 0.2); C.fillStyle = 'rgba(120,140,230,.08)'; C.fill();
+  }
+  // gates
+  level.gates.forEach((gt, gi) => {
+    const r = gateRect(gt);
+    C.fillStyle = '#0a1130';
+    if (gt.side === 'T') C.fillRect(r.x + 2, r.y, r.w - 4, r.h + 4);
+    if (gt.side === 'B') C.fillRect(r.x + 2, r.y - 4, r.w - 4, r.h + 4);
+    if (gt.side === 'L') C.fillRect(r.x, r.y + 2, r.w + 4, r.h - 4);
+    if (gt.side === 'R') C.fillRect(r.x - 4, r.y + 2, r.w + 4, r.h - 4);
+    const cur = gateColor(gt, st.m), nxt = gt.alt ? gateColor(gt, st.m + 1) : null;
+    const showCur = gateFlip[gi] > 0.5 ? gateColor(gt, st.m - 1) : cur;
+    drawGateBar(r.x, r.y, r.w, r.h, gt.side, showCur, nxt, gateFlip[gi]);
+  });
+  // walls: dark metal
+  for (const [x, y] of level.walls) {
+    const px = ox + x * cs + cs * 0.06, py = oy + y * cs + cs * 0.06, s = cs * 0.88;
+    rr(px, py + cs * 0.07, s, s - cs * 0.07, cs * 0.2); C.fillStyle = '#05081a'; C.fill();
+    const g = C.createLinearGradient(0, py, 0, py + s); g.addColorStop(0, '#4b5578'); g.addColorStop(1, '#262c48');
+    rr(px, py, s, s - cs * 0.08, cs * 0.2); C.fillStyle = g; C.fill();
+    C.lineWidth = 1.5; C.strokeStyle = 'rgba(255,255,255,.18)'; C.stroke();
+    for (const [a, b] of [[0.25, 0.22], [0.75, 0.22], [0.25, 0.68], [0.75, 0.68]]) { C.beginPath(); C.arc(px + s * a, py + s * b, cs * 0.045, 0, 7); C.fillStyle = 'rgba(255,255,255,.3)'; C.fill(); }
+  }
+}
+
+function clipFor(i) {
+  const { cs, ox, oy } = geo, v = vis[i];
+  C.beginPath(); C.rect(ox - 3, oy - 3, level.w * cs + 6, level.h * cs + 6);
+  if (v.exitGate != null) {
+    const gt = level.gates[v.exitGate], r = gateRect(gt), far = cs * 8;
+    if (gt.side === 'T') C.rect(r.x, r.y - far, r.w, r.h + far + 4);
+    if (gt.side === 'B') C.rect(r.x, r.y - 4, r.w, r.h + far);
+    if (gt.side === 'L') C.rect(r.x - far, r.y, r.w + far + 4, r.h);
+    if (gt.side === 'R') C.rect(r.x - 4, r.y, r.w + far, r.h);
+  }
+  C.clip();
+}
+function drawBlocks() {
+  const { cs, ox, oy } = geo;
+  const idx = level.blocks.map((_, i) => i).sort((a, b) => (st.b[a].y + level.blocks[a].h + (drag && drag.i === a ? 99 : 0)) - (st.b[b].y + level.blocks[b].h + (drag && drag.i === b ? 99 : 0)));
+  for (const i of idx) {
+    const s = st.b[i], v = vis[i], bl = level.blocks[i];
+    if (s.gone && v.exitGate == null) continue;
+    const sh = v.shake > 0 ? Math.sin(v.shake * 70) * v.shake * cs * 0.35 : 0;
+    const x = ox + (s.x + v.ox) * cs + sh, y = oy + (s.y + v.oy) * cs, w = bl.w * cs, h = bl.h * cs;
+    C.save(); clipFor(i);
+    const sc = 1 + (v.pop > 0 ? Math.sin(v.pop * Math.PI) * 0.1 : 0) + (drag && drag.i === i ? 0.03 : 0);
+    if (sc !== 1) { C.translate(x + w / 2, y + h / 2); C.scale(sc, sc); C.translate(-(x + w / 2), -(y + h / 2)); }
+    const bomb = bl.bomb && !s.gone ? Math.max(0, bl.bomb - st.m) : (bl.bomb ? null : null);
+    drawBlock(x, y, w, h, bl, s.layer, iceLeft(level, st, i), bl.bomb ? Math.max(0, bl.bomb - st.m) : null);
+    if (v.flash > 0) { C.globalAlpha = v.flash * 0.6; rr(x + 3, y + 3, w - 6, h - 6, cs * 0.26); C.fillStyle = '#fff'; C.fill(); C.globalAlpha = 1; }
+    if (hint && hint.i === i && hintT > 0) {
+      C.globalAlpha = 0.55 + 0.45 * Math.sin(performance.now() / 120);
+      rr(x + 2, y + 2, w - 4, h - 4, cs * 0.26); C.lineWidth = cs * 0.09; C.strokeStyle = '#fff'; C.stroke();
+      const d = DIRS[hint.dir]; hintArrow(x + w / 2 + d[0] * (w / 2 + cs * 0.38), y + h / 2 + d[1] * (h / 2 + cs * 0.38), hint.dir);
+      C.globalAlpha = 1;
+    }
+    C.restore();
+  }
+}
+function hintArrow(x, y, dir) {
+  const cs = geo.cs, rot = { U: -Math.PI / 2, D: Math.PI / 2, L: Math.PI, R: 0 }[dir];
+  C.save(); C.translate(x, y); C.rotate(rot);
+  C.beginPath(); C.moveTo(-cs * 0.24, -cs * 0.22); C.lineTo(cs * 0.26, 0); C.lineTo(-cs * 0.24, cs * 0.22); C.closePath();
+  C.fillStyle = '#ffd84a'; C.shadowColor = 'rgba(0,0,0,.5)'; C.shadowBlur = 8; C.fill(); C.restore();
+}
+
+// ---------- particles ----------
+function burst(px, py, cname, n, power) {
+  const c = PAL[cname] || { base: '#dff3ff', hi: '#fff' };
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * Math.PI * 2, sp = (0.3 + Math.random()) * power;
+    particles.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - power * 0.3, life: 1, size: geo.cs * (0.07 + Math.random() * 0.14), col: Math.random() < 0.35 ? c.hi : c.base, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, kind: Math.random() < 0.3 ? 'star' : Math.random() < 0.5 ? 'cube' : 'dot' });
+  }
+}
+function drawParticles(dt) {
+  for (const p of particles) {
+    p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.vy += 0.32 * dt * 60; p.life -= dt * 1.15; p.rot += p.vr;
+    C.save(); C.globalAlpha = Math.max(0, p.life); C.translate(p.x, p.y); C.rotate(p.rot); C.fillStyle = p.col;
+    if (p.kind === 'star') { C.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? p.size * 0.45 : p.size; C.lineTo(Math.cos(k * Math.PI / 5) * r, Math.sin(k * Math.PI / 5) * r); } C.fill(); }
+    else if (p.kind === 'cube') { rr(-p.size / 2, -p.size / 2, p.size, p.size, p.size * 0.3); C.fill(); C.fillStyle = 'rgba(255,255,255,.6)'; C.fillRect(-p.size * 0.3, -p.size * 0.35, p.size * 0.35, p.size * 0.18); }
+    else { C.beginPath(); C.arc(0, 0, p.size * 0.5, 0, 7); C.fill(); }
+    C.restore();
+  }
+  particles = particles.filter(p => p.life > 0);
+  for (const f of floaters) {
+    f.y -= dt * 45; f.life -= dt;
+    C.save(); C.globalAlpha = Math.max(0, Math.min(1, f.life * 2)); C.font = `700 ${Math.round(geo.cs * 0.55)}px Fredoka, sans-serif`; C.textAlign = 'center';
+    C.lineWidth = 5; C.strokeStyle = 'rgba(40,10,90,.85)'; C.strokeText(f.text, f.x, f.y); C.fillStyle = f.col; C.fillText(f.text, f.x, f.y); C.restore();
+  }
+  floaters = floaters.filter(f => f.life > 0);
+}
+function toast(text) { const el = document.getElementById('toast'); el.textContent = text; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+
+// ---------- input ----------
+function pt(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function blockAt(px, py) {
+  const cx = (px - geo.ox) / geo.cs, cy = (py - geo.oy) / geo.cs;
+  for (let i = 0; i < level.blocks.length; i++) {
+    const s = st.b[i], b = level.blocks[i];
+    if (s.gone || vis[i].exitGate != null) continue;
+    if (cx >= s.x - 0.05 && cx < s.x + b.w + 0.05 && cy >= s.y - 0.05 && cy < s.y + b.h + 0.05) return i;
+  }
+  return -1;
+}
+const busy = () => anims.length > 0;
+cv.addEventListener('pointerdown', e => {
+  if (won || lost || busy()) return;
+  const p = pt(e), i = blockAt(p.x, p.y);
+  if (i < 0) return;
+  cv.setPointerCapture(e.pointerId);
+  if (iceLeft(level, st, i) > 0) { vis[i].shake = 0.3; vis[i].flash = 0.6; SND.thud(); buzz(20); return; }
+  drag = { i, sx: p.x, sy: p.y, axis: null, off: 0, samples: [] };
+  SND.tick();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = pt(e), dx = (p.x - drag.sx) / geo.cs, dy = (p.y - drag.sy) / geo.cs, bl = level.blocks[drag.i];
+  if (!drag.axis) {
+    if (Math.hypot(dx, dy) < 0.12) return;
+    const ax = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    if (bl.axis && bl.axis !== ax) { vis[drag.i].shake = 0.25; SND.thud(); buzz(15); drag = null; return; }
+    drag.axis = ax;
+    const g = occGrid(level, st);
+    drag.neg = probe(level, st, drag.i, ax === 'h' ? 'L' : 'U', g); drag.pos = probe(level, st, drag.i, ax === 'h' ? 'R' : 'D', g);
+  }
+  const raw = drag.axis === 'h' ? dx : dy, { neg, pos } = drag;
+  drag.off = Math.max(-neg.max - (neg.exit !== null ? 0.8 : 0.1), Math.min(pos.max + (pos.exit !== null ? 0.8 : 0.1), raw));
+  drag.samples.push({ t: performance.now(), v: drag.off }); if (drag.samples.length > 6) drag.samples.shift();
+  const v = vis[drag.i]; v.ox = drag.axis === 'h' ? drag.off : 0; v.oy = drag.axis === 'v' ? drag.off : 0;
+});
+function endDrag() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  const v = vis[d.i], bl = level.blocks[d.i];
+  if (!d.axis) { v.ox = v.oy = 0; return; }
+  const a = d.samples[0] || { t: 0, v: 0 }, b = d.samples[d.samples.length - 1] || a;
+  const vel = (b.v - a.v) / Math.max(16, b.t - a.t) * 1000;
+  const { neg, pos } = d, dp = d.axis === 'h' ? 'R' : 'D', dn = d.axis === 'h' ? 'L' : 'U';
+  const flickP = vel > 6 && d.off > 0.08, flickN = vel < -6 && d.off < -0.08;
+  let dir = null, dist = 0, ex = false;
+  if (bl.slip) { // slips all the way once nudged
+    if (d.off > 0.25 || flickP) { dir = dp; dist = pos.max; ex = pos.exit !== null; }
+    else if (d.off < -0.25 || flickN) { dir = dn; dist = neg.max; ex = neg.exit !== null; }
+  } else {
+    if (pos.exit !== null && d.off > 0 && (d.off >= pos.max - 0.35 + (pos.max === 0 ? 0.6 : 0) || flickP)) { dir = dp; dist = pos.max; ex = true; }
+    else if (neg.exit !== null && d.off < 0 && (d.off <= -neg.max + 0.35 - (neg.max === 0 ? 0.6 : 0) || flickN)) { dir = dn; dist = neg.max; ex = true; }
+    else {
+      let t = Math.round(d.off);
+      if (flickP) t = pos.max; if (flickN) t = -neg.max;
+      t = Math.max(-neg.max, Math.min(pos.max, t));
+      if (t) { dir = t > 0 ? dp : dn; dist = Math.abs(t); }
+    }
+  }
+  if (dir && (dist > 0 || ex)) doMove(d.i, dir, dist, ex);
+  else tween(v, 0, 0, 0.12);
+}
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+function tween(v, tx, ty, dur, done) { anims.push({ v, fx: v.ox, fy: v.oy, tx, ty, t: 0, dur, done }); }
+
+function doMove(i, dir, dist, ex) {
+  hist.push(JSON.stringify(st));
+  const bl = level.blocks[i], before = st.b[i], v = vis[i], [vx, vy] = DIRS[dir];
+  const oldColor = bl.colors[before.layer], peel = ex && before.layer < bl.colors.length - 1;
+  const gateIdx = ex ? probe(level, st, i, dir).exit : null;
+  const prevEsc = st.esc;
+  st = applyMove(level, st, i, dir, dist, ex);
+  hint = null;
+  v.ox -= vx * dist; v.oy -= vy * dist;
+  level.gates.forEach((g, gi) => { if (g.alt) gateFlip[gi] = 1; });
+  if (level.hasAlt) setTimeout(SND.flip, 120);
+  hud();
+  const tok = loadTok, later = (fn, ms) => setTimeout(() => { if (tok === loadTok) fn(); }, ms);
+  const afterSettle = () => {
+    if (isWon(st, level)) later(win, 600);
+    else if (failed(level, st)) later(explode, 250);
+    else if (st.m >= limitOf(level)) later(outOfMoves, 300);
+  };
+  if (!ex) {
+    tween(v, 0, 0, bl.slip ? 0.2 : 0.12, () => { (bl.slip ? SND.slide : SND.tick)(); v.pop = bl.slip ? 0.5 : 0; afterSettle(); });
+    return;
+  }
+  const r = gateRect(level.gates[gateIdx]), now = performance.now();
+  combo = now - comboT < 2800 ? combo + 1 : 1; comboT = now; bestCombo = Math.max(bestCombo, combo);
+  if (peel) {
+    tween(v, 0, 0, 0.12, () => {
+      SND.crack(); buzz(25); v.pop = 1; v.flash = 1; shakeAmt = 0.15;
+      burst(r.x + r.w / 2, r.y + r.h / 2, oldColor, 28, geo.cs * 0.12); comboFx(r); afterSettle();
+    });
+  } else {
+    v.exitGate = gateIdx;
+    tween(v, 0, 0, 0.1, () => {
+      const far = Math.max(bl.w, bl.h) + 1.6;
+      tween(v, vx * far, vy * far, 0.26, () => { v.exitGate = null; v.ox = v.oy = 0; });
+      SND.pop(); buzz(30); shakeAmt = 0.12 + Math.min(combo, 5) * 0.05;
+      burst(r.x + r.w / 2, r.y + r.h / 2, oldColor, 30 + combo * 8, geo.cs * (0.12 + combo * 0.02)); comboFx(r);
+      level.blocks.forEach((b, j) => {
+        if (!b.ice || st.b[j].gone) return;
+        const was = Math.max(0, b.ice - prevEsc), nowI = iceLeft(level, st, j);
+        if (was > 0 && nowI < was) { vis[j].flash = 1; if (nowI === 0) { const s = st.b[j]; burst(geo.ox + (s.x + b.w / 2) * geo.cs, geo.oy + (s.y + b.h / 2) * geo.cs, null, 24, geo.cs * 0.1); SND.crack(); } }
+      });
+      afterSettle();
+    });
+  }
+}
+function comboFx(r) {
+  if (combo < 2) return;
+  toast(combo >= 5 ? `FEVER x${combo}` : combo >= 3 ? `GREAT x${combo}` : `COMBO x${combo}`);
+  floaters.push({ x: r.x + r.w / 2, y: r.y + r.h / 2, text: `x${combo}`, col: '#ffe66b', life: 1 });
+}
+function explode() {
+  lost = true; SND.boom(); buzz([60, 40, 120]); shakeAmt = 0.6;
+  level.blocks.forEach((b, j) => { if (b.bomb && !st.b[j].gone && st.m >= b.bomb) { const s = st.b[j]; const px = geo.ox + (s.x + b.w / 2) * geo.cs, py = geo.oy + (s.y + b.h / 2) * geo.cs; burst(px, py, 'orange', 50, geo.cs * 0.25); burst(px, py, 'red', 40, geo.cs * 0.2); vis[j].flash = 1; } });
+  showFail('펑!', '폭탄 블록이 터졌어요.<br>다른 순서로 다시 도전해 보세요.', 700);
+}
+function outOfMoves() {
+  lost = true; SND.thud(); buzz([40, 30, 40]); shakeAmt = 0.3;
+  showFail('이동 끝!', `${limitOf(level)}번 안에 모든 블록을 빼야 해요.<br>다시 도전해 보세요.`, 400);
+}
+function showFail(t, txt, delay) {
+  document.getElementById('failTitle').textContent = t;
+  document.getElementById('failText').innerHTML = txt;
+  const tok = loadTok; setTimeout(() => { if (tok === loadTok) document.getElementById('ovFail').classList.add('show'); }, delay);
+}
+// ---------- win / menu ----------
+function win() {
+  won = true; SND.win(); buzz([30, 40, 60]);
+  const s = starsFor(st.m, level.par);
+  if (!progress[LI] || progress[LI] < s) { progress[LI] = s; store.set('bx3.progress', progress); }
+  for (let k = 0; k < 5; k++) setTimeout(() => burst(geo.W * (0.15 + Math.random() * 0.7), geo.H * (0.3 + Math.random() * 0.3), PNAMES[k], 40, geo.cs * 0.18), k * 130);
+  document.getElementById('winStars').innerHTML = [0, 1, 2].map(k => `<span class="${k < s ? '' : 'off'}" style="animation-delay:${0.15 + k * 0.18}s">★</span>`).join('');
+  document.getElementById('winText').innerHTML = `${st.m}번 이동 · 별3개 ${level.par}수` + (bestCombo >= 2 ? `<br>최고 콤보 <b>x${bestCombo}</b>` : '') + (s < 3 ? `<br><small>${level.par}수 안에 깨면 별 3개</small>` : '');
+  document.getElementById('btnNext').style.display = LI < LEVELS.length - 1 ? '' : 'none';
+  const tok = loadTok; setTimeout(() => { if (tok === loadTok) document.getElementById('ovWin').classList.add('show'); }, 450);
+}
+function openMenu() {
+  const box = document.getElementById('levels');
+  box.innerHTML = LEVELS.map((_, i) => {
+    const open = i === 0 || progress[i - 1] || progress[i];
+    return `<button class="lv${progress[i] ? ' done' : ''}${open ? '' : ' locked'}" data-i="${i}" ${open ? '' : 'disabled'}>${open ? i + 1 : '·'}${progress[i] ? `<small>${'★'.repeat(progress[i])}</small>` : ''}</button>`;
+  }).join('');
+  document.getElementById('ovMenu').classList.add('show');
+}
+document.getElementById('levels').addEventListener('click', e => {
+  const b = e.target.closest('.lv'); if (!b || b.disabled) return;
+  document.getElementById('ovMenu').classList.remove('show'); loadLevel(+b.dataset.i);
+});
+
+const $ = id => document.getElementById(id);
+$('btnMenu').onclick = openMenu;
+$('btnCloseMenu').onclick = () => $('ovMenu').classList.remove('show');
+$('btnRestart').onclick = () => loadLevel(LI);
+$('btnRetry').onclick = () => { $('ovWin').classList.remove('show'); loadLevel(LI); };
+$('btnNext').onclick = () => { $('ovWin').classList.remove('show'); loadLevel(LI + 1); };
+$('btnFailMenu').onclick = () => { $('ovFail').classList.remove('show'); openMenu(); };
+$('btnFailRetry').onclick = () => { $('ovFail').classList.remove('show'); loadLevel(LI); };
+$('btnTipOk').onclick = () => { $('ovTip').classList.remove('show'); maybeTip(); };
+$('btnPlay').onclick = () => { started = true; $('home').classList.add('hide'); document.body.classList.remove('onhome'); SND.tick(); layout(); maybeTip(); };
+
+// logo letters
+const LOGO_COL = ['#ff8fd0,#e2479f', '#ffb3c1,#ff4f7b', '#e2c4ff,#a66bff', '#b3d4ff,#4d8dff', '#ffb27a,#ff6a10', '#fffbc2,#ffe81f', '#c4ffb3,#22ad45', '#a8f0ff,#22b5d6'];
+const mk = (word, off) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="background-image:linear-gradient(180deg,${LOGO_COL[(k + off) % LOGO_COL.length]});animation-delay:${(k + off) * 0.12}s">${ch}</span>`).join('');
+$('logo1').innerHTML = mk('BLOCK', 0); $('logo2').innerHTML = mk('ESCAPE', 3);
+
+// ---------- floating background cubes ----------
+const bg = document.getElementById('bg'), bctx = bg.getContext('2d');
+let cubes = [];
+function sizeBg() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  bg.width = innerWidth * dpr; bg.height = innerHeight * dpr; bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function seedCubes() {
+  cubes = Array.from({ length: 14 }, (_, k) => {
+    const z = Math.random();
+    return { x: Math.random() * innerWidth, y: Math.random() * innerHeight, s: 14 + z * z * 70, z, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.004, vy: 4 + z * 10, c: PAL[PNAMES[k % 6]] };
+  }).sort((a, b) => a.z - b.z);
+}
+function drawCube(cu) {
+  const { x, y, s, a, c } = cu, X = bctx;
+  X.save(); X.translate(x, y); X.rotate(a * 0.3); X.globalAlpha = 0.25 + cu.z * 0.55;
+  const h = s * 0.5;
+  // top face
+  X.beginPath(); X.moveTo(0, -s * 0.58); X.lineTo(s * 0.5, -s * 0.29); X.lineTo(0, 0); X.lineTo(-s * 0.5, -s * 0.29); X.closePath();
+  const gt = X.createLinearGradient(0, -s * 0.58, 0, 0); gt.addColorStop(0, c.hi); gt.addColorStop(1, c.base); X.fillStyle = gt; X.fill();
+  X.beginPath(); X.moveTo(-s * 0.5, -s * 0.29); X.lineTo(0, 0); X.lineTo(0, s * 0.58); X.lineTo(-s * 0.5, s * 0.29); X.closePath(); X.fillStyle = c.base; X.fill();
+  X.beginPath(); X.moveTo(s * 0.5, -s * 0.29); X.lineTo(0, 0); X.lineTo(0, s * 0.58); X.lineTo(s * 0.5, s * 0.29); X.closePath(); X.fillStyle = c.lo; X.fill();
+  X.beginPath(); X.ellipse(-s * 0.08, -s * 0.36, s * 0.16, s * 0.06, -0.4, 0, 7); X.fillStyle = 'rgba(255,255,255,.55)'; X.fill();
+  X.restore();
+}
+
+// ---------- loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  bctx.clearRect(0, 0, innerWidth, innerHeight);
+  for (const cu of cubes) { cu.y -= cu.vy * dt; cu.a += cu.va * 60 * dt; if (cu.y < -cu.s) { cu.y = innerHeight + cu.s; cu.x = Math.random() * innerWidth; } drawCube(cu); }
+  for (let k = anims.length - 1; k >= 0; k--) {
+    const a = anims[k]; a.t += dt; const p = Math.min(1, a.t / a.dur), e = 1 - Math.pow(1 - p, 3);
+    a.v.ox = a.fx + (a.tx - a.fx) * e; a.v.oy = a.fy + (a.ty - a.fy) * e;
+    if (p >= 1) { anims.splice(k, 1); a.done && a.done(); }
+  }
+  vis.forEach(v => { v.shake = Math.max(0, v.shake - dt); v.flash = Math.max(0, v.flash - dt * 2.5); v.pop = Math.max(0, v.pop - dt * 3); });
+  gateFlip = gateFlip.map(f => Math.max(0, f - dt * 4));
+  hintT = Math.max(0, hintT - dt); if (!hintT) hint = null;
+  shakeAmt = Math.max(0, shakeAmt - dt);
+  C = ctx;
+  ctx.clearRect(0, 0, geo.W, geo.H);
+  ctx.save();
+  if (shakeAmt > 0) ctx.translate((Math.random() - 0.5) * shakeAmt * geo.cs * 0.5, (Math.random() - 0.5) * shakeAmt * geo.cs * 0.5);
+  drawBoard(); drawBlocks();
+  ctx.restore();
+  drawParticles(dt);
+  requestAnimationFrame(frame);
+}
+
+sizeBg(); seedCubes();
+let startAt = 0; while (progress[startAt] && startAt < LEVELS.length - 1) startAt++;
+loadLevel(startAt);
+requestAnimationFrame(frame);
+window.__g = { get st() { return st; }, get level() { return level; }, get won() { return won; }, get lost() { return lost; }, busy, doMove, loadLevel, search, makeState };
+}
+</script>
+</body>
+</html>
