@@ -102,11 +102,9 @@
   .logo svg { width: 100%; height: auto; overflow: visible; display: block; }
   .logo .lt { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 2.6s ease-in-out infinite; }
   .logoOld { display: flex; flex-direction: column; align-items: center; line-height: .92; font: 700 clamp(66px, 22vw, 112px) Fredoka, sans-serif; }
+  .logo #logo1 { display: flex; justify-content: center; line-height: .95; font: 700 clamp(72px, 24vw, 118px) Fredoka, sans-serif; }
   .logo #logo2 { display: flex; justify-content: center; line-height: .95; margin-top: 6px; font: 700 clamp(44px, 14.5vw, 70px) Fredoka, sans-serif; }
   /* JELLY: chunkier letters (thick same-colour rim behind) + a crisp wet gloss band */
-  .logo #logo1 { letter-spacing: .07em; font-size: 1.08em; }
-  .logo #logo1 .l { filter: drop-shadow(3px 0 0 #1b2257) drop-shadow(-3px 0 0 #1b2257) drop-shadow(0 3px 0 #1b2257) drop-shadow(0 -3px 0 #1b2257) drop-shadow(0 7px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(140,120,255,.4)); }
-  .logo #logo1 .l::after { background-image: linear-gradient(176deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.7) 34%, rgba(255,255,255,.08) 37%, rgba(255,255,255,0) 60%, rgba(255,255,255,0) 82%, rgba(255,255,255,.35) 100%); }
   .logo .w { display: flex; }
   .logo .l { position: relative; display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
     filter: drop-shadow(0 5px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(140,120,255,.35)); animation: bob 2.6s ease-in-out infinite; }
@@ -138,7 +136,7 @@
 
   <div id="home">
     <div class="logo">
-      <svg id="logoSvg" viewBox="0 0 360 128"></svg>
+      <div class="w" id="logo1"></div>
       <div class="w" id="logo2"></div>
     </div>
     <div class="sub">젤리 대탈출</div>
@@ -1221,8 +1219,9 @@ function buildLogo() {
   sv.insertAdjacentHTML('beforeend', out);
 }
 const mkc = (word, cols) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="background-image:linear-gradient(180deg,${LOGO_COL[cols[k]]});animation-delay:${(k + 5) * 0.12}s">${ch}</span>`).join('');
+$('logo1').innerHTML = mkc('JELLY', [0, 1, 2, 3, 7]);
 $('logo2').innerHTML = mkc('BREAKOUT', [4, 5, 6, 7, 0, 1, 2, 3]);
-(document.fonts && document.fonts.load ? Promise.all([document.fonts.load('700 100px Fredoka'), document.fonts.load('400 30px Jua')]).catch(() => {}) : Promise.resolve()).then(buildLogo);
+(document.fonts && document.fonts.load ? Promise.all([document.fonts.load('700 100px Fredoka'), document.fonts.load('400 30px Jua')]).catch(() => {}) : Promise.resolve()).then(() => {});
 
 // ---------- floating background cubes ----------
 const bg = document.getElementById('bg'), bctx = bg.getContext('2d');
