@@ -1173,8 +1173,8 @@ function buildLogo() {
     <feColorMatrix in="m" type="saturate" values="1.25" result="m2"/>
     <feComposite in="m2" in2="SourceAlpha" operator="in"/></filter>`;
   const ROWS = [
-    { word: 'JELLY', cols: [0, 1, 2, 3, 7], size: 112, y: 112, rot: [-5, 3, -2, 4, -4] },
-    { word: 'BREAKOUT', cols: [4, 5, 6, 7, 0, 1, 2, 3], size: 66, y: 196, rot: [-4, 3, -3, 2, -2, 4, -3, 3] },
+    { word: 'JELLY', cols: [0, 1, 2, 3, 7], size: 98, y: 108, rot: [-5, 3, -2, 4, -4] },
+    { word: 'BREAKOUT', cols: [4, 5, 6, 7, 0, 1, 2, 3], size: 54, y: 190, rot: [-4, 3, -3, 2, -2, 4, -3, 3] },
   ];
   let defs = `<filter id="lsh" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
     <filter id="lsb" x="-30%" y="-30%" width="160%" height="160%"><feMorphology operator="erode" radius="6"/><feGaussianBlur stdDeviation="3"/></filter>
@@ -1199,7 +1199,7 @@ function buildLogo() {
   ROWS.forEach((R, ri) => {
     meas.setAttribute('font-size', R.size);
     const adv = [...R.word].map(ch => { meas.textContent = ch; return meas.getComputedTextLength(); });
-    const gap = R.size * 0.075, total = adv.reduce((a, b) => a + b, 0) + gap * (adv.length - 1);
+    const gap = R.size * 0.06, total = adv.reduce((a, b) => a + b, 0) + gap * (adv.length - 1);
     let x = 180 - total / 2;
     [...R.word].forEach((ch, k) => {
       const cx = x + adv[k] / 2, cy = R.y - R.size * 0.35;
