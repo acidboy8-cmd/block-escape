@@ -98,7 +98,10 @@
   #home { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
   #home.hide { display: none; }
   body.onhome header, body.onhome .stats, body.onhome #stage, body.onhome footer { visibility: hidden; }
-  .logo { display: flex; flex-direction: column; align-items: center; line-height: .92; font: 700 clamp(66px, 22vw, 112px) Fredoka, sans-serif; }
+  .logo { width: min(92vw, 420px, 50vh); }
+  .logo svg { width: 100%; height: auto; overflow: visible; display: block; }
+  .logo .lt { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 2.6s ease-in-out infinite; }
+  .logoOld { display: flex; flex-direction: column; align-items: center; line-height: .92; font: 700 clamp(66px, 22vw, 112px) Fredoka, sans-serif; }
   .logo #logo2 { font-size: .6em; margin-top: 4px; }
   /* JELLY: chunkier letters (thick same-colour rim behind) + a crisp wet gloss band */
   .logo #logo1 { letter-spacing: .07em; font-size: 1.08em; }
@@ -135,8 +138,7 @@
 
   <div id="home">
     <div class="logo">
-      <div class="w" id="logo1"></div>
-      <div class="w" id="logo2"></div>
+      <svg id="logoSvg" viewBox="0 0 360 236"></svg>
     </div>
     <div class="sub">젤리 대탈출</div>
     <div class="tag">BLOCK SLIDE PUZZLE</div>
@@ -1147,9 +1149,75 @@ $('btnNameSkip').onclick = () => { $('ovName').classList.remove('show'); if (nam
 
 // logo letters
 const LOGO_COL = ['#ff8fd0,#e2479f', '#ffb3c1,#ff4f7b', '#e2c4ff,#a66bff', '#b3d4ff,#4d8dff', '#ffb27a,#ff6a10', '#fffbc2,#ffe81f', '#c4ffb3,#22ad45', '#a8f0ff,#22b5d6'];
-const mk = (word, off) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="background-image:linear-gradient(180deg,${LOGO_COL[(k + off) % LOGO_COL.length]});animation-delay:${(k + off) * 0.12}s">${ch}</span>`).join('');
-const mkc = (word, cols) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="--rim:${LOGO_COL[cols[k]].split(',')[1]};background-image:linear-gradient(180deg,${LOGO_COL[cols[k]]});animation-delay:${cols[k] * 0.13}s">${ch}</span>`).join('');
-$('logo1').innerHTML = mkc('JELLY', [0, 1, 2, 3, 7]); $('logo2').innerHTML = mkc('BREAKOUT', [4, 5, 6, 7, 0, 1, 2, 3]);
+// DokuPang-style glass jelly letters, drawn in SVG with the Fredoka font
+function buildLogo() {
+  const sv = $('logoSvg'), NS = 'http://www.w3.org/2000/svg';
+  const hx = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+  const mx = (a, b, t) => { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  // Photoshop-like inner bevel + satin + rings, same recipe as DokuPang
+  const psFilter = (id, hi, sh) => `<filter id="${id}" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="ba"/>
+    <feOffset in="ba" dy="4" result="bo1"/><feComposite in="SourceAlpha" in2="bo1" operator="arithmetic" k2="1" k3="-1" result="hm"/>
+    <feFlood flood-color="${hi}" flood-opacity=".95"/><feComposite in2="hm" operator="in" result="hi"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="erb"/><feComponentTransfer in="erb" result="er"><feFuncA type="linear" slope="6" intercept="-4.6"/></feComponentTransfer><feGaussianBlur in="er" stdDeviation="1.3" result="eb"/>
+    <feOffset in="eb" dy="1.8" result="eo"/><feComposite in="er" in2="eo" operator="arithmetic" k2="1" k3="-1" result="rm"/>
+    <feFlood flood-color="#ffffff" flood-opacity=".75"/><feComposite in2="rm" operator="in"/><feGaussianBlur stdDeviation=".5" result="ring"/>
+    <feOffset in="ba" dy="-4.2" result="bo2"/><feComposite in="SourceAlpha" in2="bo2" operator="arithmetic" k2="1" k3="-1" result="sm"/>
+    <feFlood flood-color="${sh}" flood-opacity="1"/><feComposite in2="sm" operator="in"/><feComponentTransfer result="sh"><feFuncA type="linear" slope="1.5"/></feComponentTransfer>
+    <feComposite in="SourceAlpha" in2="ba" operator="arithmetic" k2="1" k3="-.85" result="gm"/>
+    <feFlood flood-color="#ffffff" flood-opacity=".1"/><feComposite in2="gm" operator="in" result="glow"/>
+    <feOffset in="SourceAlpha" dx="1.4" dy="-1.7" result="s1"/><feOffset in="SourceAlpha" dx="-1.4" dy="1.7" result="s2"/>
+    <feComposite in="s1" in2="s2" operator="xor" result="sx"/><feGaussianBlur in="sx" stdDeviation="2.6" result="sxb"/>
+    <feFlood flood-color="#f6d6ee" flood-opacity=".28"/><feComposite in2="sxb" operator="in" result="satin"/>
+    <feMerge result="m"><feMergeNode in="SourceGraphic"/><feMergeNode in="satin"/><feMergeNode in="glow"/><feMergeNode in="sh"/><feMergeNode in="hi"/><feMergeNode in="ring"/></feMerge>
+    <feColorMatrix in="m" type="saturate" values="1.25" result="m2"/>
+    <feComposite in="m2" in2="SourceAlpha" operator="in"/></filter>`;
+  const ROWS = [
+    { word: 'JELLY', cols: [0, 1, 2, 3, 7], size: 112, y: 112, rot: [-5, 3, -2, 4, -4] },
+    { word: 'BREAKOUT', cols: [4, 5, 6, 7, 0, 1, 2, 3], size: 66, y: 196, rot: [-4, 3, -3, 2, -2, 4, -3, 3] },
+  ];
+  let defs = `<filter id="lsh" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="lsb" x="-30%" y="-30%" width="160%" height="160%"><feMorphology operator="erode" radius="6"/><feGaussianBlur stdDeviation="3"/></filter>
+    <linearGradient id="hlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".3" stop-color="#fff" stop-opacity=".24"/><stop offset=".55" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="hli" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceGraphic" operator="erode" radius="4"/><feGaussianBlur stdDeviation=".9"/></filter>
+    <filter id="rib" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="erode" radius="3.2" result="e"/>
+      <feOffset in="e" dx="2.6" dy="3.6" result="eo"/>
+      <feComposite in="e" in2="eo" operator="out" result="cr"/>
+      <feMorphology in="cr" operator="erode" radius=".4" result="cr2"/>
+      <feGaussianBlur in="cr2" stdDeviation=".45" result="cb"/>
+      <feFlood flood-color="#fff"/><feComposite in2="cb" operator="in"/></filter>`;
+  ROWS.forEach((R, ri) => [...R.word].forEach((ch, k) => {
+    const [c1, c2] = LOGO_COL[R.cols[k]].split(',');
+    defs += `<linearGradient id="lc${ri}_${k}" x1="0" y1="0" x2=".45" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
+    defs += psFilter(`ps${ri}_${k}`, mx(c1, '#ffffff', .4), mx(c2, '#2a0018', .6));
+  }));
+  sv.innerHTML = `<defs>${defs}</defs>`;
+  // measure advances with the real font, then lay each row out centred
+  const meas = document.createElementNS(NS, 'text'); meas.setAttribute('font-family', 'Fredoka'); meas.setAttribute('font-weight', '700'); sv.appendChild(meas);
+  let out = '';
+  ROWS.forEach((R, ri) => {
+    meas.setAttribute('font-size', R.size);
+    const adv = [...R.word].map(ch => { meas.textContent = ch; return meas.getComputedTextLength(); });
+    const gap = R.size * 0.02, total = adv.reduce((a, b) => a + b, 0) + gap * (adv.length - 1);
+    let x = 180 - total / 2;
+    [...R.word].forEach((ch, k) => {
+      const cx = x + adv[k] / 2, cy = R.y - R.size * 0.35;
+      const T = (extra, attrs) => `<text x="${cx.toFixed(1)}" y="${R.y}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${R.size}" ${attrs} ${extra}>${ch}</text>`;
+      out += `<g transform="rotate(${R.rot[k]} ${cx.toFixed(1)} ${cy.toFixed(1)})"><g class="lt" style="animation-delay:${(cx * 0.004).toFixed(2)}s">`
+        + T('', `fill="#000" opacity=".6" filter="url(#lsh)" transform="translate(3 9)"`)
+        + T('', `fill="url(#lc${ri}_${k})" filter="url(#ps${ri}_${k})"`)
+        + T('', `fill="url(#hlg)" filter="url(#hli)"`)
+        + T('', `fill="${mx(LOGO_COL[R.cols[k]].split(',')[0], '#ffffff', .35)}" opacity=".4" filter="url(#lsb)" transform="translate(${(R.size * .03).toFixed(1)} ${(R.size * .04).toFixed(1)})"`)
+        + T('', `fill="#fff" opacity=".92" filter="url(#rib)"`)
+        + `</g></g>`;
+      x += adv[k] + gap;
+    });
+  });
+  meas.remove();
+  sv.insertAdjacentHTML('beforeend', out);
+}
+(document.fonts && document.fonts.load ? Promise.all([document.fonts.load('700 100px Fredoka'), document.fonts.load('400 30px Jua')]).catch(() => {}) : Promise.resolve()).then(buildLogo);
 
 // ---------- floating background cubes ----------
 const bg = document.getElementById('bg'), bctx = bg.getContext('2d');
