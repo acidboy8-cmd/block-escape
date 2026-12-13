@@ -98,9 +98,8 @@
   #home { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
   #home.hide { display: none; }
   body.onhome header, body.onhome .stats, body.onhome #stage, body.onhome footer { visibility: hidden; }
-  .logo { display: flex; flex-direction: column; align-items: center; line-height: 1.02; font: 400 clamp(76px, 25vw, 128px) Jua, Fredoka, sans-serif; }
-  .logo .w + .w { margin-top: -4px; }
-  .logo #logo1 { font-size: .82em; }
+  .logo { display: flex; flex-direction: column; align-items: center; line-height: .92; font: 700 clamp(66px, 22vw, 112px) Fredoka, sans-serif; }
+  .logo #logo2 { font-size: .74em; }
   .logo .w { display: flex; }
   .logo .l { position: relative; display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
     filter: drop-shadow(0 5px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(140,120,255,.35)); animation: bob 2.6s ease-in-out infinite; }
@@ -108,8 +107,8 @@
     background-image: linear-gradient(170deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.55) 22%, rgba(255,255,255,0) 40%); }
   @keyframes bob { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-6px) scale(.94, 1.07); } 55% { transform: translateY(1px) scale(1.07, .93); } 75% { transform: translateY(-2px) scale(.98, 1.02); } }
   .logo .l { transform-origin: 50% 90%; }
-  .sub { font: 700 30px Fredoka, sans-serif; letter-spacing: 2px; margin-top: 12px; background: linear-gradient(90deg, #ff8fd0, #ffd84a, #7fe86a, #7ab8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .tag { font: 400 17px Jua, sans-serif; letter-spacing: 4px; margin-top: 2px; color: #7b86b8; margin-bottom: 30px; }
+  .sub { font: 400 36px Jua, sans-serif; letter-spacing: 1px; margin-top: 12px; background: linear-gradient(90deg, #ff8fd0, #ffd84a, #7fe86a, #7ab8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { font: 600 12px Fredoka, sans-serif; letter-spacing: 3px; color: #7b86b8; margin-bottom: 30px; }
   .play { font: 700 30px Fredoka, sans-serif; padding: 14px 56px; }
 </style>
 </head>
@@ -135,8 +134,8 @@
       <div class="w" id="logo1"></div>
       <div class="w" id="logo2"></div>
     </div>
-    <div class="sub">JELLY BREAKOUT</div>
-    <div class="tag">블록 슬라이드 퍼즐</div>
+    <div class="sub">젤리 대탈출</div>
+    <div class="tag">BLOCK SLIDE PUZZLE</div>
     <button class="btn yellow play" id="btnPlay">PLAY</button>
     <button class="btn rankbtn" id="btnRankHome">랭킹 보기</button>
   </div>
@@ -1146,7 +1145,7 @@ $('btnNameSkip').onclick = () => { $('ovName').classList.remove('show'); if (nam
 const LOGO_COL = ['#ff8fd0,#e2479f', '#ffb3c1,#ff4f7b', '#e2c4ff,#a66bff', '#b3d4ff,#4d8dff', '#ffb27a,#ff6a10', '#fffbc2,#ffe81f', '#c4ffb3,#22ad45', '#a8f0ff,#22b5d6'];
 const mk = (word, off) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="background-image:linear-gradient(180deg,${LOGO_COL[(k + off) % LOGO_COL.length]});animation-delay:${(k + off) * 0.12}s">${ch}</span>`).join('');
 const mkc = (word, cols) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="background-image:linear-gradient(180deg,${LOGO_COL[cols[k]]});animation-delay:${cols[k] * 0.13}s">${ch}</span>`).join('');
-$('logo1').innerHTML = mkc('젤리', [0, 2]); $('logo2').innerHTML = mkc('대탈출', [4, 5, 6]);
+$('logo1').innerHTML = mkc('JELLY', [0, 1, 2, 3, 7]); $('logo2').innerHTML = mkc('BREAKOUT', [4, 5, 6, 7, 0, 1, 2, 3]);
 
 // ---------- floating background cubes ----------
 const bg = document.getElementById('bg'), bctx = bg.getContext('2d');
@@ -1157,20 +1156,46 @@ function sizeBg() {
 }
 function seedCubes() {
   cubes = Array.from({ length: 14 }, (_, k) => {
-    const z = Math.random();
-    return { x: Math.random() * innerWidth, y: Math.random() * innerHeight, s: 14 + z * z * 70, z, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.004, vy: 4 + z * 10, c: PAL[PNAMES[k % 6]] };
+    const z = Math.random(), r = Math.random();
+    const shape = r < 0.62 ? [1, 1] : r < 0.82 ? [2, 1] : [1, 2];
+    return { x: Math.random() * innerWidth, y: Math.random() * innerHeight, s: 14 + z * z * 62, z, a: Math.random() * 6, va: 0.25 + Math.random() * 0.35,
+      tilt: (Math.random() - 0.5) * 0.7, vy: 4 + z * 10, c: PAL[PNAMES[k % 6]], shape };
   }).sort((a, b) => a.z - b.z);
 }
+// glossy jelly block sprite, same recipe as the blocks on the board (drawn once per colour/size/shape)
+const jellySprites = new Map();
+function jellySprite(c, s, shape) {
+  const key = c.base + '|' + Math.round(s) + '|' + shape;
+  if (jellySprites.has(key)) return jellySprites.get(key);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), pad = s * 0.5;
+  const w = s * shape[0], h = s * shape[1];
+  const cv = document.createElement('canvas'); cv.width = Math.ceil((w + pad * 2) * dpr); cv.height = Math.ceil((h + pad * 2) * dpr);
+  const X = cv.getContext('2d'); X.scale(dpr, dpr); X.translate(pad, pad);
+  const r = s * 0.27, depth = s * 0.11;
+  const rr2 = (x, y, ww, hh, rad) => { X.beginPath(); X.roundRect(x, y, ww, hh, rad); };
+  X.save(); X.shadowColor = 'rgba(0,0,10,.5)'; X.shadowBlur = s * 0.25; X.shadowOffsetY = s * 0.1;
+  rr2(0, depth, w, h - depth, r); X.fillStyle = c.deep; X.fill(); X.restore();
+  rr2(0, depth * 0.35, w, h - depth * 0.35, r); X.fillStyle = c.lo; X.fill();
+  const g = X.createLinearGradient(0, 0, w * 0.25, h); g.addColorStop(0, c.hi); g.addColorStop(0.28, c.base); g.addColorStop(1, c.lo);
+  rr2(0, 0, w, h - depth, r); X.fillStyle = g; X.fill();
+  X.save(); rr2(0, 0, w, h - depth, r); X.clip();
+  X.lineWidth = s * 0.08; X.strokeStyle = 'rgba(255,255,255,.3)'; rr2(s * 0.03, s * 0.03, w - s * 0.06, h - depth - s * 0.06, r * 0.9); X.stroke();
+  const bgl = X.createLinearGradient(0, h * 0.55, 0, h); bgl.addColorStop(0, 'rgba(255,255,255,0)'); bgl.addColorStop(1, 'rgba(255,255,255,.22)');
+  X.fillStyle = bgl; X.fillRect(0, h * 0.5, w, h * 0.5);
+  const sh = Math.min(h - depth, s) * 0.42, sg = X.createLinearGradient(0, 0, 0, sh);
+  sg.addColorStop(0, 'rgba(255,255,255,.85)'); sg.addColorStop(1, 'rgba(255,255,255,.05)');
+  rr2(s * 0.12, s * 0.08, w - s * 0.24, sh, sh * 0.5); X.fillStyle = sg; X.fill();
+  X.restore();
+  X.beginPath(); X.ellipse(s * 0.24, s * 0.2, s * 0.07, s * 0.045, -0.5, 0, 7); X.fillStyle = 'rgba(255,255,255,.95)'; X.fill();
+  const out = { cv, w: w + pad * 2, h: h + pad * 2 };
+  jellySprites.set(key, out); return out;
+}
 function drawCube(cu) {
-  const { x, y, s, a, c } = cu, X = bctx;
-  X.save(); X.translate(x, y); X.rotate(a * 0.3); X.globalAlpha = 0.25 + cu.z * 0.55;
-  const h = s * 0.5;
-  // top face
-  X.beginPath(); X.moveTo(0, -s * 0.58); X.lineTo(s * 0.5, -s * 0.29); X.lineTo(0, 0); X.lineTo(-s * 0.5, -s * 0.29); X.closePath();
-  const gt = X.createLinearGradient(0, -s * 0.58, 0, 0); gt.addColorStop(0, c.hi); gt.addColorStop(1, c.base); X.fillStyle = gt; X.fill();
-  X.beginPath(); X.moveTo(-s * 0.5, -s * 0.29); X.lineTo(0, 0); X.lineTo(0, s * 0.58); X.lineTo(-s * 0.5, s * 0.29); X.closePath(); X.fillStyle = c.base; X.fill();
-  X.beginPath(); X.moveTo(s * 0.5, -s * 0.29); X.lineTo(0, 0); X.lineTo(0, s * 0.58); X.lineTo(s * 0.5, s * 0.29); X.closePath(); X.fillStyle = c.lo; X.fill();
-  X.beginPath(); X.ellipse(-s * 0.08, -s * 0.36, s * 0.16, s * 0.06, -0.4, 0, 7); X.fillStyle = 'rgba(255,255,255,.55)'; X.fill();
+  const X = bctx, sp = jellySprite(cu.c, cu.s, cu.shape);
+  X.save(); X.translate(cu.x, cu.y); X.rotate(cu.tilt + Math.sin(cu.a) * 0.18);
+  const sq = 1 + Math.sin(cu.a * 1.7) * 0.03;                     // soft jelly squish
+  X.scale(sq, 2 - sq); X.globalAlpha = 0.28 + cu.z * 0.55;
+  X.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
   X.restore();
 }
 
@@ -1179,7 +1204,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   bctx.clearRect(0, 0, innerWidth, innerHeight);
-  for (const cu of cubes) { cu.y -= cu.vy * dt; cu.a += cu.va * 60 * dt; if (cu.y < -cu.s) { cu.y = innerHeight + cu.s; cu.x = Math.random() * innerWidth; } drawCube(cu); }
+  for (const cu of cubes) { cu.y -= cu.vy * dt; cu.a += cu.va * dt; if (cu.y < -cu.s) { cu.y = innerHeight + cu.s; cu.x = Math.random() * innerWidth; } drawCube(cu); }
   for (let k = anims.length - 1; k >= 0; k--) {
     const a = anims[k]; a.t += dt; const p = Math.min(1, a.t / a.dur), e = 1 - Math.pow(1 - p, 3);
     a.v.ox = a.fx + (a.tx - a.fx) * e; a.v.oy = a.fy + (a.ty - a.fy) * e;
