@@ -1199,11 +1199,14 @@ function buildLogo() {
   ROWS.forEach((R, ri) => {
     meas.setAttribute('font-size', R.size);
     const adv = [...R.word].map(ch => { meas.textContent = ch; return meas.getComputedTextLength(); });
-    const gap = R.size * 0.02, total = adv.reduce((a, b) => a + b, 0) + gap * (adv.length - 1);
+    const gap = R.size * 0.075, total = adv.reduce((a, b) => a + b, 0) + gap * (adv.length - 1);
     let x = 180 - total / 2;
     [...R.word].forEach((ch, k) => {
       const cx = x + adv[k] / 2, cy = R.y - R.size * 0.35;
-      const T = (extra, attrs) => `<text x="${cx.toFixed(1)}" y="${R.y}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${R.size}" ${attrs} ${extra}>${ch}</text>`;
+      // chunky like the original BLOCK ESCAPE logo: every layer gets a round stroke in its own paint
+      const SW = (R.size * 0.075).toFixed(1);
+      const T = (extra, attrs) => { const f = /fill="([^"]+)"/.exec(attrs)[1];
+        return `<text x="${cx.toFixed(1)}" y="${R.y}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${R.size}" stroke="${f}" stroke-width="${SW}" stroke-linejoin="round" paint-order="stroke" ${attrs} ${extra}>${ch}</text>`; };
       out += `<g transform="rotate(${R.rot[k]} ${cx.toFixed(1)} ${cy.toFixed(1)})"><g class="lt" style="animation-delay:${(cx * 0.004).toFixed(2)}s">`
         + T('', `fill="#000" opacity=".6" filter="url(#lsh)" transform="translate(3 9)"`)
         + T('', `fill="url(#lc${ri}_${k})" filter="url(#ps${ri}_${k})"`)
