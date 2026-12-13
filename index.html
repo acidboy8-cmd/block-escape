@@ -99,7 +99,11 @@
   #home.hide { display: none; }
   body.onhome header, body.onhome .stats, body.onhome #stage, body.onhome footer { visibility: hidden; }
   .logo { display: flex; flex-direction: column; align-items: center; line-height: .92; font: 700 clamp(66px, 22vw, 112px) Fredoka, sans-serif; }
-  .logo #logo2 { font-size: .74em; }
+  .logo #logo2 { font-size: .6em; margin-top: 4px; }
+  /* JELLY: chunkier letters (thick same-colour rim behind) + a crisp wet gloss band */
+  .logo #logo1 { letter-spacing: .05em; font-size: 1.08em; }
+  .logo #logo1 .l::before { content: attr(data-c); position: absolute; left: 0; top: 0; z-index: -1; color: var(--rim); -webkit-text-stroke: .13em var(--rim); }
+  .logo #logo1 .l::after { background-image: linear-gradient(176deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.7) 34%, rgba(255,255,255,.08) 37%, rgba(255,255,255,0) 60%, rgba(255,255,255,0) 82%, rgba(255,255,255,.35) 100%); }
   .logo .w { display: flex; }
   .logo .l { position: relative; display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
     filter: drop-shadow(0 5px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(140,120,255,.35)); animation: bob 2.6s ease-in-out infinite; }
@@ -1144,7 +1148,7 @@ $('btnNameSkip').onclick = () => { $('ovName').classList.remove('show'); if (nam
 // logo letters
 const LOGO_COL = ['#ff8fd0,#e2479f', '#ffb3c1,#ff4f7b', '#e2c4ff,#a66bff', '#b3d4ff,#4d8dff', '#ffb27a,#ff6a10', '#fffbc2,#ffe81f', '#c4ffb3,#22ad45', '#a8f0ff,#22b5d6'];
 const mk = (word, off) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="background-image:linear-gradient(180deg,${LOGO_COL[(k + off) % LOGO_COL.length]});animation-delay:${(k + off) * 0.12}s">${ch}</span>`).join('');
-const mkc = (word, cols) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="background-image:linear-gradient(180deg,${LOGO_COL[cols[k]]});animation-delay:${cols[k] * 0.13}s">${ch}</span>`).join('');
+const mkc = (word, cols) => [...word].map((ch, k) => `<span class="l" data-c="${ch}" style="--rim:${LOGO_COL[cols[k]].split(',')[1]};background-image:linear-gradient(180deg,${LOGO_COL[cols[k]]});animation-delay:${cols[k] * 0.13}s">${ch}</span>`).join('');
 $('logo1').innerHTML = mkc('JELLY', [0, 1, 2, 3, 7]); $('logo2').innerHTML = mkc('BREAKOUT', [4, 5, 6, 7, 0, 1, 2, 3]);
 
 // ---------- floating background cubes ----------
