@@ -102,7 +102,7 @@
   .logo #logo2 { font-size: .6em; margin-top: 4px; }
   /* JELLY: chunkier letters (thick same-colour rim behind) + a crisp wet gloss band */
   .logo #logo1 { letter-spacing: .07em; font-size: 1.08em; }
-  .logo #logo1 .l::before { content: attr(data-c); position: absolute; left: 0; top: 0; z-index: -1; color: #141a44; -webkit-text-stroke: .07em #141a44; }
+  .logo #logo1 .l { filter: drop-shadow(3px 0 0 #1b2257) drop-shadow(-3px 0 0 #1b2257) drop-shadow(0 3px 0 #1b2257) drop-shadow(0 -3px 0 #1b2257) drop-shadow(0 7px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(140,120,255,.4)); }
   .logo #logo1 .l::after { background-image: linear-gradient(176deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.7) 34%, rgba(255,255,255,.08) 37%, rgba(255,255,255,0) 60%, rgba(255,255,255,0) 82%, rgba(255,255,255,.35) 100%); }
   .logo .w { display: flex; }
   .logo .l { position: relative; display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
