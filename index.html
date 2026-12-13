@@ -102,8 +102,8 @@
   .logo svg { width: 100%; height: auto; overflow: visible; display: block; }
   .logo .lt { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 2.6s ease-in-out infinite; }
   .logoOld { display: flex; flex-direction: column; align-items: center; line-height: .92; font: 700 clamp(66px, 22vw, 112px) Fredoka, sans-serif; }
-  .logo #logo1 { display: flex; justify-content: center; line-height: .95; font: 700 clamp(72px, 24vw, 118px) Fredoka, sans-serif; }
-  .logo #logo2 { display: flex; justify-content: center; line-height: .95; margin-top: 6px; font: 700 clamp(44px, 14.5vw, 70px) Fredoka, sans-serif; }
+  .logo #logo1 { display: flex; justify-content: center; line-height: .95; font: 700 clamp(82px, 28vw, 134px) Fredoka, sans-serif; }
+  .logo #logo2 { display: flex; justify-content: center; line-height: .95; margin-top: 6px; font: 700 clamp(36px, 11.5vw, 56px) Fredoka, sans-serif; }
   /* JELLY: chunkier letters (thick same-colour rim behind) + a crisp wet gloss band */
   .logo .w { display: flex; }
   .logo .l { position: relative; display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
@@ -1240,8 +1240,9 @@ function seedCubes() {
 }
 // glossy jelly block sprite, same recipe as the blocks on the board (drawn once per colour/size/shape)
 const jellySprites = new Map();
-function jellySprite(c, s, shape) {
-  const key = c.base + '|' + Math.round(s) + '|' + shape;
+function jellySprite(c, s, shape, z) {
+  const dk = Math.round((1 - z) * 4) / 4;                         // far blocks: darker instead of see-through
+  const key = c.base + '|' + Math.round(s) + '|' + shape + '|' + dk;
   if (jellySprites.has(key)) return jellySprites.get(key);
   const dpr = Math.min(window.devicePixelRatio || 1, 2), pad = s * 0.5;
   const w = s * shape[0], h = s * shape[1];
@@ -1263,14 +1264,15 @@ function jellySprite(c, s, shape) {
   rr2(s * 0.12, s * 0.08, w - s * 0.24, sh, sh * 0.5); X.fillStyle = sg; X.fill();
   X.restore();
   X.beginPath(); X.ellipse(s * 0.24, s * 0.2, s * 0.07, s * 0.045, -0.5, 0, 7); X.fillStyle = 'rgba(255,255,255,.95)'; X.fill();
+  if (dk > 0) { X.globalCompositeOperation = 'source-atop'; X.fillStyle = `rgba(10,14,40,${(dk * 0.55).toFixed(2)})`; X.fillRect(-pad, -pad, w + pad * 2, h + pad * 2); X.globalCompositeOperation = 'source-over'; }
   const out = { cv, w: w + pad * 2, h: h + pad * 2 };
   jellySprites.set(key, out); return out;
 }
 function drawCube(cu) {
-  const X = bctx, sp = jellySprite(cu.c, cu.s, cu.shape);
+  const X = bctx, sp = jellySprite(cu.c, cu.s, cu.shape, cu.z);
   X.save(); X.translate(cu.x, cu.y); X.rotate(cu.tilt + Math.sin(cu.a) * 0.18);
   const sq = 1 + Math.sin(cu.a * 1.7) * 0.03;                     // soft jelly squish
-  X.scale(sq, 2 - sq); X.globalAlpha = 0.28 + cu.z * 0.55;
+  X.scale(sq, 2 - sq); X.globalAlpha = 0.88 + cu.z * 0.12;
   X.drawImage(sp.cv, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
   X.restore();
 }
