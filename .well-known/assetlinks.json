@@ -1,8 +1,11 @@
 [{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "com.abyo.jellybreakout",
-        "sha256_cert_fingerprints": ["F5:BB:A9:8F:14:93:D9:14:CB:F9:66:90:27:63:90:5C:D6:DA:21:CF:79:91:64:A8:97:85:73:F9:1D:93:D1:0F"]
-      }
-    }]
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.abyo.jellybreakout",
+    "sha256_cert_fingerprints": [
+      "45:67:D7:5C:71:F5:12:75:69:DD:AA:17:96:8F:B5:B5:7E:93:5F:69:11:9D:90:10:EA:EA:DE:55:0F:2D:92:89",
+      "F5:BB:A9:8F:14:93:D9:14:CB:F9:66:90:27:63:90:5C:D6:DA:21:CF:79:91:64:A8:97:85:73:F9:1D:93:D1:0F"
+    ]
+  }
+}]
